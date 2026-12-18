@@ -11,6 +11,7 @@ export type DiscoverAudienceFilter = 'all' | 'students' | 'professionals';
 export type DiscoverAvailabilityFilter = 'all' | 'online' | 'available';
 
 export interface DiscoverUsersParams {
+  sort?: 'directory' | 'recommended';
   q?: string;
   audience?: DiscoverAudienceFilter;
   category?: string;
@@ -29,6 +30,7 @@ export async function discoverUsersApi(
   }
 
   const url = buildApiUrl('/api/v1/discover/users', {
+    sort: params.sort,
     q: params.q?.trim() || undefined,
     audience: params.audience && params.audience !== 'all' ? params.audience : undefined,
     category: params.category || undefined,

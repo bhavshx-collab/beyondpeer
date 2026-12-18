@@ -349,3 +349,20 @@ class TestDiscoverDirectory:
         assert join_a.json()["status"] == "QUEUED"
         cancel_a = client.post("/api/v1/matching/cancel", headers=_auth_header(alice))
         assert cancel_a.status_code == 200
+
+
+def test_recommendations_rank_before_pagination_and_respect_blocks(client, db):
+    viewer = _make_member(db, display_name="TopicViewer", interests=["Design"], skills=["Python"])
+    closest = _make_member(db, display_name="RankCandidate A", interests=["design", "Python"])
+    skilled = _make_member(db, display_name="RankCandidate B", skills=["DESIGN"])
+    _make_member(db, display_name="RankCandidate C")
+    hidden = _make_member(db, display_name="RankCandidate D", interests=["Design", "Python"])
+    db.add(Block(blocker_id=hidden.id, blocked_id=viewer.id))
+    db.commit()
+    for page, expected in enumerate([closest, skilled], 1):
+        response = client.get("/api/v1/discover/users", params={
+            "sort": "recommended", "q": "RankCandidate", "page": page, "limit": 1,
+        }, headers=_auth_header(viewer))
+        assert response.status_code == 200, response.text
+        assert response.json()["total"] == 3
+        assert response.json()["items"][0]["id"] == expected.id

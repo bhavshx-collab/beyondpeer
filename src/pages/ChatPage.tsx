@@ -17,6 +17,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { conversationStarters } from '../utils/conversation';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
@@ -99,7 +100,13 @@ export const ChatPage: React.FC<ChatPageProps> = ({
   onEndConversation,
   onGoToDiscover,
 }) => {
-  const [draft, setDraft] = useState('');
+  // Drafts stay in memory and never cross conversations.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draft = conversationId ? drafts[conversationId] ?? '' : '';
+  const setDraft = (value: string) => {
+    if (conversationId) setDrafts(prev => ({ ...prev, [conversationId]: value }));
+  };
+  const composer = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [conversations, setConversations] = useState<BackendConversation[]>([]);
   const [convsLoading, setConvsLoading] = useState(true);
@@ -150,6 +157,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
     return () => {
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
       if (typingActiveRef.current) {
+        typingActiveRef.current = false;
         onTypingChange?.(false);
       }
     };
@@ -245,7 +253,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
   }, [connections, existingPeerIds, normalizedQuery]);
 
   return (
-    <div className="h-[calc(100vh-7.5rem)] lg:h-[calc(100vh-4.5rem)] border border-[var(--editorial-border)] bg-[var(--editorial-bg)] flex overflow-hidden font-inter">
+    <div className="h-[calc(100dvh-3.75rem)] lg:h-[calc(100dvh-4.5rem)] lg:rounded-2xl pb-[env(safe-area-inset-bottom)] border border-[var(--editorial-border)] bg-[var(--editorial-bg)] flex overflow-hidden font-inter">
       {/* Left Conversation Sidebar */}
       <aside
         aria-label="Conversations list"
@@ -565,7 +573,18 @@ export const ChatPage: React.FC<ChatPageProps> = ({
 
               {initialMessages.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--editorial-ink-subtle)]">
-                  Say hello to start your conversation with {peer.displayName}.
+                  {conversationEnded ? 'No messages in this conversation.' : (
+                    <>
+                      <p className="text-sm font-medium">Say hello to {peer.displayName}</p>
+                      <p className="mt-1 mb-4">Choose a starter to edit before sending.</p>
+                      {!draft && conversationStarters(peer, topic).map(line => (
+                        <button key={line} className="block mx-auto max-w-full break-words text-sm mb-2 bg-[var(--accent-soft)] text-[var(--accent)] px-4 py-2"
+                          onClick={() => { setDraft(line); composer.current?.focus(); }}>
+                          {line}
+                        </button>
+                      ))}
+                    </>
+                  )}
                 </div>
               ) : (
                 initialMessages.map((msg) => {
@@ -576,10 +595,10 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                       className={`flex flex-col ${isSelf ? 'items-end' : 'items-start'}`}
                     >
                       <div
-                        className={`max-w-[82%] sm:max-w-[68%] px-4 py-2.5 text-sm leading-relaxed break-words ${
+                        className={`rounded-2xl max-w-[82%] sm:max-w-[68%] px-4 py-2.5 text-sm leading-relaxed break-words ${
                           isSelf
-                            ? 'bg-[var(--editorial-cobalt)] text-white'
-                            : 'bg-[var(--editorial-surface)] border border-[var(--editorial-border)] text-[var(--editorial-ink)]'
+                            ? 'rounded-br-sm! bg-[var(--editorial-cobalt)] text-white'
+                            : 'rounded-bl-sm! bg-[var(--editorial-surface)] border border-[var(--editorial-border)] text-[var(--editorial-ink)]'
                         }`}
                       >
                         {msg.content}
@@ -658,14 +677,16 @@ export const ChatPage: React.FC<ChatPageProps> = ({
               >
                 <input
                   type="text"
+                  ref={composer}
                   value={draft}
                   onChange={(e) => handleDraftChange(e.target.value)}
                   placeholder={`Message ${peer.displayName}...`}
                   aria-label={`Message ${peer.displayName}`}
-                  className="flex-1 h-10 px-3.5 border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)] text-sm text-[var(--editorial-ink)] placeholder:text-[var(--editorial-ink-subtle)] focus:outline-none focus:border-[var(--editorial-cobalt)]"
+                  className="flex-1 min-w-0 h-10 px-3.5 border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)] text-sm text-[var(--editorial-ink)] placeholder:text-[var(--editorial-ink-subtle)] focus:outline-none focus:border-[var(--editorial-cobalt)]"
                 />
                 <button
                   type="submit"
+                  aria-label="Send message"
                   disabled={!draft.trim()}
                   className="px-4 h-10 bg-[var(--editorial-cobalt)] hover:bg-[var(--editorial-cobalt-hover)] text-white font-swiss text-xs font-medium inline-flex items-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >

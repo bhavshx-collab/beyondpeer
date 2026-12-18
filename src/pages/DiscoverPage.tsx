@@ -28,7 +28,10 @@ import type {
   UserProfile,
 } from '../types/domain';
 
+import { connectionReason } from '../utils/conversation';
+
 interface DiscoverPageProps {
+  currentUser: UserProfile;
   connections: ConnectionRecord[];
   blockedUserIds: string[];
   liveOnlineCount?: number | null;
@@ -68,6 +71,7 @@ function getPresenceMeta(status?: PresenceStatus): {
 }
 
 export const DiscoverPage: React.FC<DiscoverPageProps> = ({
+  currentUser,
   connections,
   blockedUserIds,
   onViewProfile,
@@ -76,6 +80,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
   onOpenChat,
   onOpenConnectLobby,
 }) => {
+  const [sort, setSort] = useState<'directory' | 'recommended'>('recommended');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [audience, setAudience] = useState<DiscoverAudienceFilter>('all');
@@ -113,6 +118,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
       try {
         const data = await discoverUsersApi(
           {
+            sort,
             q: debouncedQuery || undefined,
             audience,
             category: category || undefined,
@@ -135,7 +141,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
         }
       }
     },
-    [audience, availability, category, debouncedQuery, page, selectedInterests]
+    [sort, audience, availability, category, debouncedQuery, page, selectedInterests]
   );
 
   useEffect(() => {
@@ -285,27 +291,15 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
       {/* Editorial Header */}
       <header className="border-b border-[var(--editorial-border)] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
-            Directory · Community
-          </p>
-          <h1 className="font-swiss font-semibold text-3xl sm:text-4xl tracking-[-0.03em] text-[var(--editorial-ink)] leading-[1.06]">
-            Find your{' '}
-            <span className="font-editorial italic font-normal text-[var(--editorial-cobalt)]">
-              people.
-            </span>
-          </h1>
-          <p className="text-sm text-[var(--editorial-ink-muted)] max-w-xl">
-            Browse students, practitioners, founders, and mentors by background, skills, and shared
-            interests.
-          </p>
+          <h1 className="font-swiss text-3xl sm:text-4xl">Discover people</h1>
+          <p className="text-sm text-[var(--text-secondary)]">Find a peer, a collaborator or someone a step ahead.</p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-          <div className="inline-flex items-center gap-2 px-3 h-9 border border-[var(--editorial-border)] bg-[var(--editorial-surface)] text-xs font-swiss text-[var(--editorial-ink)] whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
-            <span className="font-medium">Live matching</span>
-          </div>
-
+        <div className="flex flex-wrap items-center gap-3">
+          <select className="bp-outline text-sm!" aria-label="Order members" value={sort}
+            onChange={e => { setSort(e.target.value === 'recommended' ? 'recommended' : 'directory'); setPage(1); }}>
+            <option value="recommended">Recommended</option>
+            <option value="directory">Directory order</option>
+          </select>
           <button
             type="button"
             onClick={onOpenConnectLobby}
@@ -318,9 +312,9 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
       </header>
 
       {/* Prominent Search & Compact Editorial Filter Bar */}
-      <section aria-label="Search and filter members" className="space-y-3">
+      <section aria-label="Search and filter members" className="bp-panel p-4 sm:p-5 space-y-3">
         {/* Search Input */}
-        <div className="relative border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)] focus-within:border-[var(--editorial-cobalt)] transition-colors">
+        <div className="relative rounded-xl border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)] focus-within:border-[var(--editorial-cobalt)] transition-colors">
           <Search
             className="w-4 h-4 text-[var(--editorial-ink-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
@@ -330,7 +324,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             aria-label="Search members by name, role, skill, or interest"
-            placeholder="Search by name, skill (e.g. Python, Figma), role, or interest..."
+            placeholder="Search people or skills" maxLength={100}
             className="w-full h-11 pl-10 pr-10 bg-transparent text-sm text-[var(--editorial-ink)] placeholder:text-[var(--editorial-ink-subtle)] focus:outline-none"
           />
           {searchInput && (
@@ -352,7 +346,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
             <div
               role="group"
               aria-label="Filter by member group"
-              className="inline-flex border border-[var(--editorial-border)] bg-[var(--editorial-surface)]"
+              className="inline-flex flex-wrap rounded-xl p-1 border border-[var(--editorial-border)] bg-[var(--editorial-surface)]"
             >
               {(
                 [
@@ -479,17 +473,17 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
 
       {/* Results Area */}
       {loading ? (
-        <div className="border-t border-l border-[var(--editorial-border)] grid grid-cols-1 md:grid-cols-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="border-r border-b border-[var(--editorial-border)] p-6 space-y-4 animate-pulse"
+              className="min-w-0 bp-panel p-6 space-y-4 animate-pulse"
             >
               <div className="flex items-start gap-3.5">
                 <div className="w-12 h-12 rounded-full bg-[var(--editorial-surface)] shrink-0" />
                 <div className="space-y-2 flex-1">
-                  <div className="h-4 w-36 bg-[var(--editorial-surface)]" />
-                  <div className="h-3 w-52 bg-[var(--editorial-surface)]" />
+                  <div className="h-4 w-full max-w-36 bg-[var(--editorial-surface)]" />
+                  <div className="h-3 w-full max-w-52 bg-[var(--editorial-surface)]" />
                 </div>
               </div>
               <div className="h-3 w-full bg-[var(--editorial-surface)]" />
@@ -608,17 +602,18 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
             </span>
           </div>
 
-          {/* Hairline Swiss Editorial Profile Grid */}
-          <div className="border-t border-l border-[var(--editorial-border)] grid grid-cols-1 md:grid-cols-2">
+          {/* Profile grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {visibleItems.map((user) => {
               const presence = getPresenceMeta(user.presenceStatus);
+              const reason = connectionReason(currentUser, user);
               const skills = (user.skills || []).slice(0, 3);
               const interests = (user.interests || []).slice(0, 3);
 
               return (
                 <article
                   key={user.id}
-                  className="border-r border-b border-[var(--editorial-border)] bg-[var(--editorial-bg)] hover:bg-[var(--editorial-surface)]/50 transition-colors p-5 sm:p-6 flex flex-col justify-between gap-5"
+                  className="min-w-0 bp-panel bg-[var(--editorial-bg)] hover:bg-[var(--editorial-surface)]/50 transition-colors p-5 sm:p-6 flex flex-col justify-between gap-5"
                 >
                   <div className="space-y-3.5">
                     {/* Profile Header */}
@@ -639,7 +634,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
                             <h2 className="font-swiss font-semibold text-base text-[var(--editorial-ink)] group-hover:text-[var(--editorial-cobalt)] transition-colors truncate">
                               {user.displayName}
                             </h2>
-                            <span className="px-2 py-0.5 text-[11px] font-swiss border border-[var(--editorial-border)] bg-[var(--editorial-surface)] text-[var(--editorial-ink-muted)]">
+                            <span className="rounded-full px-2 py-0.5 text-[11px] font-swiss border border-[var(--editorial-border)] bg-[var(--editorial-surface)] text-[var(--editorial-ink-muted)]">
                               {user.category}
                             </span>
                           </div>
@@ -659,6 +654,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
                       </span>
                     </div>
 
+                    {reason && <p className="text-xs font-semibold text-[var(--accent)] break-words">{reason}</p>}
                     {/* Bio */}
                     {user.bio ? (
                       <p className="text-xs sm:text-[13px] text-[var(--editorial-ink-muted)] leading-relaxed line-clamp-2">

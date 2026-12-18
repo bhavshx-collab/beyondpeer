@@ -359,6 +359,7 @@ test('discoverUsersApi serializes filters, maps pagination metadata, and throws 
 
     const result = await discoverSvc.discoverUsersApi({
       q: 'Rust',
+      sort: 'recommended',
       audience: 'professionals',
       interests: ['Technology', 'Startups'],
       availability: 'available',
@@ -371,6 +372,7 @@ test('discoverUsersApi serializes filters, maps pagination metadata, and throws 
     const parsed = new URL(capturedUrl);
     assert.equal(parsed.pathname, '/api/v1/discover/users');
     assert.equal(parsed.searchParams.get('q'), 'Rust');
+    assert.equal(parsed.searchParams.get('sort'), 'recommended');
     assert.equal(parsed.searchParams.get('audience'), 'professionals');
     assert.equal(parsed.searchParams.get('interests'), 'Technology,Startups');
     assert.equal(parsed.searchParams.get('availability'), 'available');
@@ -466,6 +468,7 @@ test('webrtcApi & matchingService serialize video_call mode, confirm_adult, and 
     });
     assert.equal(res.success, true);
     assert.deepEqual(capturedJoinBody, {
+      save_preferences: false,
       mode: 'random',
       audience: 'Anyone',
       language: 'English',
@@ -899,4 +902,37 @@ test('Google OAuth helpers expose URL, map errors cleanly, and confirm password 
     globalThis.fetch = originalFetch;
     authApi.setAccessToken(null);
   }
+});
+
+test('a failed matching poll never impersonates an idle queue', async () => {
+  const original = globalThis.fetch;
+  try {
+    authApi.setAccessToken(makeFakeJwt(900));
+    globalThis.fetch = async () => new Response('', { status: 503 });
+    assert.equal(await matchingSvc.getMatchStatus(), null);
+    globalThis.fetch = async () => { throw new TypeError('Offline'); };
+    assert.equal(await matchingSvc.getMatchStatus(), null);
+    globalThis.fetch = async () => Response.json({ status: 'IDLE' });
+    assert.deepEqual(await matchingSvc.getMatchStatus(), { status: 'IDLE' });
+  } finally {
+    globalThis.fetch = original;
+    authApi.setAccessToken(null);
+  }
+});
+
+test('recommendation labels explain real overlap, including complementary skills', async () => {
+  const { connectionReason } = await import('../src/utils/conversation.ts');
+  const me = { interests: ['Design' as const], skills: ['React'] };
+  assert.equal(connectionReason(me, { interests: ['Design'], skills: [] }), 'Shared interest · Design');
+  assert.equal(connectionReason(me, { interests: [], skills: [' design '] }), 'Skilled in your interest · Design');
+  assert.equal(connectionReason(me, { interests: [], skills: ['Python'] }), undefined);
+});
+
+test('chat starters adapt to the topic and fall back for sparse profiles', async () => {
+  const { conversationStarters } = await import('../src/utils/conversation.ts');
+  const prompts = conversationStarters({ interests: [], skills: ['Python'] }, 'Building APIs');
+  assert.match(prompts[0], /Building APIs/);
+  assert.match(prompts[1], /Python/);
+  assert.ok(conversationStarters({ interests: [], skills: [] }, 'Open Conversation')
+    .every(line => !/undefined|Open Conversation/.test(line)));
 });

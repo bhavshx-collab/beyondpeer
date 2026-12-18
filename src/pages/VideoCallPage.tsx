@@ -322,10 +322,10 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
           ? { height: `${viewportMetrics.height}px`, top: `${viewportMetrics.offsetTop}px` }
           : undefined
       }
-      className="fixed inset-x-0 top-0 sm:inset-0 h-[100dvh] z-50 bg-[#141413] text-[#F5F2EA] flex flex-col font-inter overflow-hidden"
+      className="fixed inset-x-0 top-0 sm:inset-0 h-[100dvh] z-50 bg-[#0d1424] text-[#f3f6ff] flex flex-col font-inter overflow-hidden"
     >
       {/* Slim Editorial Studio Bar */}
-      <header className="h-14 px-4 sm:px-6 border-b border-white/12 bg-[#141413] flex items-center justify-between gap-3 shrink-0">
+      <header className="h-14 px-4 sm:px-6 border-b border-white/12 bg-[#0d1424] flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="hidden sm:flex items-center pr-3 border-r border-white/15">
             <StudableLogo variant="symbol" size="sm" tone="dark" />
@@ -340,21 +340,21 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="font-swiss font-semibold text-sm text-[#F5F2EA] truncate">
+              <h2 className="font-swiss font-semibold text-sm text-[#f3f6ff] truncate">
                 {callInfo.peer.displayName}
               </h2>
-              <span className="hidden md:inline px-2 py-0.5 border border-white/15 bg-white/5 text-[11px] font-swiss text-[#C8C4BA] truncate max-w-[210px]">
+              <span className="hidden md:inline px-2 py-0.5 border border-white/15 bg-white/5 text-[11px] font-swiss text-[#c0cce2] truncate max-w-[210px]">
                 {callInfo.topic}
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-[#A19D94]">
+            <div className="flex items-center gap-2 text-[11px] text-[#a3b3d0]">
               <span className={`w-1.5 h-1.5 rounded-full ${statusToneDot}`} />
               <span>{conversationEnded ? 'Session ended' : stateLabel(connectionState)}</span>
               <span>·</span>
               <span className="font-mono tabular-nums">{formatDuration(elapsedSec)}</span>
               {hasTurn && (
-                <span className="hidden lg:inline-flex items-center gap-1 text-[#A19D94]">
+                <span className="hidden lg:inline-flex items-center gap-1 text-[#a3b3d0]">
                   · <Shield className="w-3 h-3" /> Relay available
                 </span>
               )}
@@ -369,14 +369,14 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
               <span className="hidden sm:inline">Connected</span>
             </span>
           ) : isConnectionPending ? (
-            <span className="inline-flex items-center px-2.5 h-8 border border-white/15 bg-white/5 text-[#C8C4BA] font-swiss text-xs">
+            <span className="inline-flex items-center px-2.5 h-8 border border-white/15 bg-white/5 text-[#c0cce2] font-swiss text-xs">
               Request Sent
             </span>
           ) : (
             <button
               type="button"
               onClick={() => onRequestConnection(callInfo.peer)}
-              className="inline-flex items-center gap-1.5 px-3 h-8 border border-[#6F95FF] text-[#F5F2EA] hover:bg-[#244FC5] hover:border-[#244FC5] font-swiss text-xs font-medium cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 h-8 border border-[#6F95FF] text-[#f3f6ff] hover:bg-[#244FC5] hover:border-[#244FC5] font-swiss text-xs font-medium cursor-pointer transition-colors"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Request Connection</span>
@@ -398,7 +398,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
             title="Report participant"
             aria-label="Report participant"
             onClick={() => setReportOpen(true)}
-            className="w-8 h-8 inline-flex items-center justify-center border border-white/15 text-[#A19D94] hover:text-white cursor-pointer"
+            className="w-8 h-8 inline-flex items-center justify-center border border-white/15 text-[#a3b3d0] hover:text-white cursor-pointer"
           >
             <Flag className="w-3.5 h-3.5" />
           </button>
@@ -408,7 +408,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
             title="Block participant"
             aria-label="Block participant"
             onClick={() => setBlockOpen(true)}
-            className="w-8 h-8 inline-flex items-center justify-center border border-white/15 text-[#A19D94] hover:text-rose-400 cursor-pointer"
+            className="w-8 h-8 inline-flex items-center justify-center border border-white/15 text-[#a3b3d0] hover:text-rose-400 cursor-pointer"
           >
             <Ban className="w-3.5 h-3.5" />
           </button>
@@ -419,14 +419,14 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
       <div className="flex-1 flex flex-col sm:flex-row min-h-0 relative overflow-hidden">
         <div className="flex-1 relative flex items-center justify-center p-2 sm:p-6 min-w-0 min-h-[140px] sm:min-h-0">
           {permissionError ? (
-            <div className="max-w-md border border-white/15 bg-[#1C1C1A] p-6 sm:p-7 space-y-4">
+            <div className="max-w-md rounded-3xl border border-white/15 bg-[#19253f] p-6 sm:p-7 space-y-4">
               <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[#6F95FF]">
                 Device access required
               </p>
-              <h3 className="font-swiss font-semibold text-lg text-[#F5F2EA]">
+              <h3 className="font-swiss font-semibold text-lg text-[#f3f6ff]">
                 Could not start microphone or camera
               </h3>
-              <p className="text-xs text-[#C8C4BA] leading-relaxed">{permissionError}</p>
+              <p className="text-xs text-[#c0cce2] leading-relaxed">{permissionError}</p>
               <div className="flex flex-wrap gap-2.5 pt-1">
                 <button
                   type="button"
@@ -438,7 +438,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
                 <button
                   type="button"
                   onClick={handleEnd}
-                  className="px-4 h-9 border border-white/20 text-[#F5F2EA] font-swiss text-xs font-medium cursor-pointer"
+                  className="px-4 h-9 border border-white/20 text-[#f3f6ff] font-swiss text-xs font-medium cursor-pointer"
                 >
                   Leave Call
                 </button>
@@ -467,7 +467,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
               />
 
               {connectionState === 'reconnecting' && hasRemoteTracks && (
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-[#141413]/90 border border-amber-400/40 text-amber-200 text-xs font-swiss z-10">
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-[#0d1424]/90 border border-amber-400/40 text-amber-200 text-xs font-swiss z-10">
                   Reconnecting media stream...
                 </div>
               )}
@@ -484,7 +484,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
               )}
 
               {mediaStallHint && !showPlayUnlockBanner && !conversationEnded && (
-                <div className="absolute bottom-3 left-3 z-10 px-3 py-1.5 bg-[#141413]/90 border border-white/20 text-[#C8C4BA] text-[11px] font-swiss flex items-center gap-2">
+                <div className="absolute bottom-3 left-3 z-10 px-3 py-1.5 bg-[#0d1424]/90 border border-white/20 text-[#c0cce2] text-[11px] font-swiss flex items-center gap-2">
                   <span>Waiting for peer media stream</span>
                   <button
                     type="button"
@@ -500,10 +500,10 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center space-y-3 px-6">
                   <Avatar name={callInfo.peer.displayName} src={callInfo.peer.avatarUrl} size="xl" />
                   <div className="space-y-1 max-w-sm">
-                    <p className="font-swiss font-semibold text-base text-[#F5F2EA]">
+                    <p className="font-swiss font-semibold text-base text-[#f3f6ff]">
                       {callInfo.peer.displayName}
                     </p>
-                    <p className="text-xs text-[#A19D94]">
+                    <p className="text-xs text-[#a3b3d0]">
                       {conversationEnded
                         ? 'This session has ended.'
                         : connectionState === 'failed'
@@ -524,7 +524,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
               )}
 
               {/* Local Camera PiP */}
-              <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 w-24 sm:w-44 aspect-video border border-white/25 bg-[#141413] overflow-hidden shadow-lg z-10">
+              <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 w-24 sm:w-44 aspect-video rounded-xl border border-white/25 bg-[#0d1424] overflow-hidden shadow-lg z-10">
                 <video
                   ref={localVideoRef}
                   autoPlay
@@ -535,7 +535,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
                   }`}
                 />
                 {(!localStream || isCameraOff) && (
-                  <div className="absolute inset-0 flex items-center justify-center text-[11px] font-swiss text-[#A19D94]">
+                  <div className="absolute inset-0 flex items-center justify-center text-[11px] font-swiss text-[#a3b3d0]">
                     Camera off
                   </div>
                 )}
@@ -543,7 +543,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
             </div>
           ) : (
             /* Audio Call Stage */
-            <div className="w-full max-w-md border border-white/15 bg-[#1C1C1A] p-5 sm:p-10 text-center space-y-4 sm:space-y-5 relative">
+            <div className="w-full max-w-md rounded-3xl border border-white/15 bg-[#19253f] p-5 sm:p-10 text-center space-y-4 sm:space-y-5 relative">
               <audio
                 ref={remoteAudioRef}
                 autoPlay
@@ -583,13 +583,13 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
                 <p className="text-[11px] font-swiss uppercase tracking-[0.12em] text-[#6F95FF]">
                   {callInfo.topic}
                 </p>
-                <h3 className="font-swiss font-semibold text-lg sm:text-xl text-[#F5F2EA]">
+                <h3 className="font-swiss font-semibold text-lg sm:text-xl text-[#f3f6ff]">
                   {callInfo.peer.displayName}
                 </h3>
-                <p className="text-xs text-[#C8C4BA] hidden sm:block">
+                <p className="text-xs text-[#c0cce2] hidden sm:block">
                   {callInfo.peer.headline || callInfo.peer.category}
                 </p>
-                <p className="text-xs font-mono text-[#A19D94] pt-1">
+                <p className="text-xs font-mono text-[#a3b3d0] pt-1">
                   {conversationEnded
                     ? 'Conversation ended'
                     : `${stateLabel(connectionState)} · ${formatDuration(elapsedSec)}`}
@@ -608,7 +608,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
               )}
 
               {mediaStallHint && !showPlayUnlockBanner && !conversationEnded && (
-                <p className="text-[11px] text-[#A19D94]">
+                <p className="text-[11px] text-[#a3b3d0]">
                   Waiting for peer audio stream...{' '}
                   <button
                     type="button"
@@ -634,16 +634,16 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
 
           {/* Post-Conversation Summary Overlay */}
           {conversationEnded && (
-            <div className="absolute inset-0 bg-[#141413]/85 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="max-w-md w-full border border-white/20 bg-[#1C1C1A] p-7 space-y-5">
+            <div className="absolute inset-0 bg-[#0d1424]/85 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="max-w-md w-full border border-white/20 bg-[#19253f] p-7 space-y-5">
                 <div className="space-y-1.5">
                   <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[#6F95FF]">
                     Session finished
                   </p>
-                  <h3 className="font-swiss font-semibold text-xl text-[#F5F2EA]">
+                  <h3 className="font-swiss font-semibold text-xl text-[#f3f6ff]">
                     You talked with {callInfo.peer.displayName}
                   </h3>
-                  <p className="text-xs text-[#C8C4BA]">
+                  <p className="text-xs text-[#c0cce2]">
                     Topic: {callInfo.topic} · Duration: {formatDuration(elapsedSec)}
                   </p>
                 </div>
@@ -653,7 +653,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
                     <button
                       type="button"
                       onClick={() => onRequestConnection(callInfo.peer)}
-                      className="px-4 h-9 border border-[#6F95FF] text-[#F5F2EA] hover:bg-[#244FC5] font-swiss text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 h-9 border border-[#6F95FF] text-[#f3f6ff] hover:bg-[#244FC5] font-swiss text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       Request Connection
@@ -669,7 +669,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
                   <button
                     type="button"
                     onClick={handleEnd}
-                    className="px-4 h-9 border border-white/20 text-[#C8C4BA] hover:text-white font-swiss text-xs font-medium cursor-pointer"
+                    className="px-4 h-9 border border-white/20 text-[#c0cce2] hover:text-white font-swiss text-xs font-medium cursor-pointer"
                   >
                     Back to Connect Live
                   </button>
@@ -805,14 +805,14 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
       </div>
 
       {/* Bottom Studio Controls */}
-      <footer className="min-h-16 px-3 sm:px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-white/12 bg-[#141413] flex items-center justify-center gap-2 sm:gap-2.5 shrink-0">
+      <footer className="min-h-16 px-3 sm:px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-white/12 bg-[#0d1424] flex items-center justify-center gap-2 sm:gap-2.5 shrink-0">
         <button
           type="button"
           onClick={toggleMute}
           className={`h-10 px-4 border text-xs font-swiss font-medium inline-flex items-center gap-2 cursor-pointer transition-colors ${
             isMuted
               ? 'border-rose-400/50 bg-rose-500/15 text-rose-300'
-              : 'border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EA]'
+              : 'border-white/15 bg-white/5 hover:bg-white/10 text-[#f3f6ff]'
           }`}
         >
           {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -826,7 +826,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
             className={`h-10 px-4 border text-xs font-swiss font-medium inline-flex items-center gap-2 cursor-pointer transition-colors ${
               isCameraOff
                 ? 'border-rose-400/50 bg-rose-500/15 text-rose-300'
-                : 'border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EA]'
+                : 'border-white/15 bg-white/5 hover:bg-white/10 text-[#f3f6ff]'
             }`}
           >
             {isCameraOff ? <CameraOff className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
@@ -839,7 +839,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
             type="button"
             onClick={() => void switchCamera()}
             title="Switch camera"
-            className="h-10 px-3.5 border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EA] text-xs font-swiss font-medium inline-flex items-center gap-2 cursor-pointer"
+            className="h-10 px-3.5 border border-white/15 bg-white/5 hover:bg-white/10 text-[#f3f6ff] text-xs font-swiss font-medium inline-flex items-center gap-2 cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span className="hidden sm:inline">Flip</span>
@@ -861,7 +861,7 @@ export const VideoCallPage: React.FC<VideoCallPageProps> = ({
           className={`relative h-10 px-4 border text-xs font-swiss font-medium inline-flex items-center gap-2 cursor-pointer transition-colors ${
             chatOpen
               ? 'border-[#244FC5] bg-[#244FC5] text-white'
-              : 'border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EA]'
+              : 'border-white/15 bg-white/5 hover:bg-white/10 text-[#f3f6ff]'
           }`}
         >
           <MessageSquare className="w-4 h-4" />

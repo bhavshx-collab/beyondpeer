@@ -8,15 +8,15 @@ interface StudableLogoProps {
 }
 
 const SYMBOL_SIZES = {
-  sm: 20,
-  md: 24,
-  lg: 32,
+  sm: 25,
+  md: 31,
+  lg: 38,
 };
 
 const WORDMARK_CLASSES = {
-  sm: 'text-[15px]',
-  md: 'text-[17px]',
-  lg: 'text-[21px]',
+  sm: 'text-[17px]',
+  md: 'text-[20px]',
+  lg: 'text-[24px]',
 };
 
 /**
@@ -50,7 +50,7 @@ export const StudableLogo: React.FC<StudableLogoProps> = ({
       : 'var(--editorial-cobalt, var(--accent))';
 
   return (
-    <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+    <span className={`inline-flex items-center gap-1 select-none ${className}`}>
       <svg
         width={px}
         height={px}
@@ -73,7 +73,7 @@ export const StudableLogo: React.FC<StudableLogoProps> = ({
 
       {variant === 'horizontal' && (
         <span
-          className={`font-swiss font-bold tracking-[-0.04em] leading-none ${WORDMARK_CLASSES[size]}`}
+          className={`font-display font-extrabold tracking-[-0.055em] leading-none ${WORDMARK_CLASSES[size]}`}
           style={{ color: primaryFill }}
         >
           beyondpeer

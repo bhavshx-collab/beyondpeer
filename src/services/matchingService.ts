@@ -49,6 +49,7 @@ export async function joinMatchingQueue(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       mode,
+      save_preferences: false,
       ...(options?.topic ? { topic: options.topic } : {}),
       ...(options?.audience ? { audience: options.audience } : {}),
       ...(options?.language ? { language: options.language } : {}),
@@ -85,14 +86,15 @@ export async function cancelMatchingQueue(): Promise<boolean> {
  * Fetch current matching queue / proposal status.
  */
 export async function getMatchStatus(): Promise<any> {
-  if (!getAccessToken()) return { status: 'IDLE' };
+  if (!getAccessToken()) return null;
 
+  // A failed poll is not evidence of leaving the queue.
   try {
     const res = await apiFetch('/api/v1/matching/status', { method: 'GET' });
-    if (!res.ok) return { status: 'IDLE' };
+    if (!res.ok) return null;
     return await res.json();
   } catch {
-    return { status: 'IDLE' };
+    return null;
   }
 }
 

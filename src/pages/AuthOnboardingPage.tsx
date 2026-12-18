@@ -386,7 +386,7 @@ export const AuthOnboardingPage: React.FC<AuthOnboardingPageProps> = ({
   };
 
   const inputClass =
-    'w-full h-10 px-3.5 border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)] text-sm text-[var(--editorial-ink)] placeholder:text-[var(--editorial-ink-subtle)] focus:outline-none focus:border-[var(--editorial-cobalt)]';
+    'w-full h-11 px-3.5 border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)] text-sm text-[var(--editorial-ink)] placeholder:text-[var(--editorial-ink-subtle)] focus:outline-none focus:border-[var(--editorial-cobalt)]';
 
   return (
     <div className="min-h-screen bg-[var(--editorial-bg)] text-[var(--editorial-ink)] font-inter grid grid-cols-1 lg:grid-cols-12">
@@ -408,7 +408,7 @@ export const AuthOnboardingPage: React.FC<AuthOnboardingPageProps> = ({
 
         <div className="space-y-6">
           <figure className="space-y-2.5">
-            <div className="aspect-[4/3] overflow-hidden border border-[var(--editorial-border)] bg-[var(--editorial-bg)]">
+            <div className="aspect-[4/3] rounded-3xl overflow-hidden border border-[var(--editorial-border)] bg-[var(--editorial-bg)]">
               <img
                 src={stage === 'auth' ? communityPhoto : heroPhoto}
                 alt={
@@ -416,7 +416,7 @@ export const AuthOnboardingPage: React.FC<AuthOnboardingPageProps> = ({
                     ? 'Two peers walking together through a sunlit courtyard in conversation'
                     : 'Two people having an open conversation beside a sunlit window'
                 }
-                className="w-full h-full object-cover object-top"
+                className="w-full h-full object-cover object-center"
               />
             </div>
             <figcaption className="text-[11px] font-swiss uppercase tracking-[0.1em] text-[var(--editorial-ink-subtle)]">
@@ -430,9 +430,9 @@ export const AuthOnboardingPage: React.FC<AuthOnboardingPageProps> = ({
             <h2 className="font-swiss font-semibold text-2xl leading-[1.15] tracking-[-0.025em] text-[var(--editorial-ink)]">
               {stage === 'auth' ? (
                 <>
-                  Less scrolling.{' '}
+                  One question.{' '}
                   <span className="font-editorial italic font-normal text-[var(--editorial-cobalt)]">
-                    More connecting.
+                    A real conversation.
                   </span>
                 </>
               ) : (
@@ -446,7 +446,7 @@ export const AuthOnboardingPage: React.FC<AuthOnboardingPageProps> = ({
             </h2>
             <p className="text-sm text-[var(--editorial-ink-muted)] leading-relaxed">
               {stage === 'auth'
-                ? 'Meet students and working professionals for honest one-on-one conversations across disciplines.'
+                ? 'Talk through a project, practice for an interview or ask someone about their first job.'
                 : 'Your background, interests, and languages guide Discover results and help live matches start with real context.'}
             </p>
           </div>
@@ -454,7 +454,7 @@ export const AuthOnboardingPage: React.FC<AuthOnboardingPageProps> = ({
 
         <div className="pt-4 border-t border-[var(--editorial-border)] flex items-center gap-2 text-xs text-[var(--editorial-ink-subtle)]">
           <Shield className="w-3.5 h-3.5 text-[var(--editorial-cobalt)]" />
-          <span>18+ community · HttpOnly sessions · Private by default</span>
+          <span>You choose who to meet and when to leave.</span>
         </div>
       </aside>
 
@@ -510,12 +510,12 @@ export const AuthOnboardingPage: React.FC<AuthOnboardingPageProps> = ({
                 <p className="text-sm text-[var(--editorial-ink-muted)]">
                   {mode === 'login'
                     ? 'Resume your conversations and explore peers.'
-                    : 'Join in under two minutes and start talking with peers.'}
+                    : 'Set up your profile to find people with shared interests.'}
                 </p>
               </div>
 
               {/* Segmented Switch */}
-              <div className="grid grid-cols-2 border border-[var(--editorial-border)] bg-[var(--editorial-surface)]">
+              <div className="grid grid-cols-2 rounded-xl p-1 border border-[var(--editorial-border)] bg-[var(--editorial-surface)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -618,7 +618,7 @@ export const AuthOnboardingPage: React.FC<AuthOnboardingPageProps> = ({
                     type="button"
                     onClick={handleGoogleContinue}
                     disabled={googleRedirecting || authSubmitting}
-                    className="w-full h-11 border border-[var(--editorial-border-strong)] bg-[var(--editorial-surface)] hover:border-[var(--editorial-cobalt)] text-[var(--editorial-ink)] font-swiss text-sm font-medium inline-flex items-center justify-center gap-2.5 cursor-pointer transition-colors disabled:opacity-55"
+                    className="w-full h-12 border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)] hover:border-[var(--editorial-cobalt)] text-[var(--editorial-ink)] font-swiss text-sm font-medium inline-flex items-center justify-center gap-2.5 cursor-pointer transition-colors disabled:opacity-55"
                   >
                     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                       <path
@@ -1188,7 +1188,7 @@ export const AuthOnboardingPage: React.FC<AuthOnboardingPageProps> = ({
                     <label className="block text-xs font-swiss font-medium text-[var(--editorial-ink-muted)] mb-2">
                       Default matching style
                     </label>
-                    <div className="grid grid-cols-2 border border-[var(--editorial-border)]">
+                    <div className="grid grid-cols-2 rounded-xl p-1 border border-[var(--editorial-border)]">
                       {(
                         [
                           { id: 'interest', label: 'Shared Interests' },

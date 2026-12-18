@@ -35,9 +35,6 @@ const AuthOnboardingPage = lazy(() =>
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
 );
-const DashboardRightPanel = lazy(() =>
-  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardRightPanel }))
-);
 const DiscoverPage = lazy(() =>
   import('./pages/DiscoverPage').then((m) => ({ default: m.DiscoverPage }))
 );
@@ -235,7 +232,7 @@ function AppRoutes() {
 
   // ── Navigation, Connections & Notification State ───────────────────────────
   const [lobbyAudience, setLobbyAudience] = useState<AudiencePreference>('Anyone');
-  const [lobbyTopic, setLobbyTopic] = useState('Building reliable real-world AI products');
+  const [lobbyTopic, setLobbyTopic] = useState('');
   const [inspectedPeer, setInspectedPeer] = useState<UserProfile | null>(null);
   const [connections, setConnections] = useState<ConnectionRecord[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -350,13 +347,14 @@ function AppRoutes() {
         getNotificationsApi(),
         getBlockedUsersApi(),
       ]);
+      if (currentUserRef.current?.id !== profile.id) return;
       setConnections(conns);
       setNotifications(notifs);
       setBlockedUsers(blocked);
 
       const activeConv = convs.find((c) => c.status === 'active');
 
-      if (activeConv) {
+      if (activeConv && !activeConversationIdRef.current) {
         setActiveConversationId(activeConv.id);
         activeConversationIdRef.current = activeConv.id;
         setActiveChatTopic(activeConv.topic || 'Matched Conversation');
@@ -384,6 +382,8 @@ function AppRoutes() {
     setActiveChatPeer(null);
     setActiveCall(null);
     setAutoSearchRequest(null);
+    setLobbyTopic('');
+    setLobbyAudience('Anyone');
     setLiveOnlineCount(null);
     setConnections([]);
     setNotifications([]);
@@ -635,9 +635,18 @@ function AppRoutes() {
   // ── Navigation & Action helpers ────────────────────────────────────────────
   const openLobbyWith = (audience: AudiencePreference, topic?: string) => {
     setLobbyAudience(audience);
-    if (topic) setLobbyTopic(topic);
+    setLobbyTopic(topic ?? '');
     navigate('/connect');
   };
+
+  // The /messages effect loads history and sends the read receipt once.
+  function selectConversation(peer: UserProfile, topic: string, id: string, ended?: boolean) {
+    setActiveConversationId(id);
+    activeConversationIdRef.current = id;
+    setActiveChatPeer(peer);
+    setActiveChatTopic(topic);
+    if (ended !== undefined) setEndedConversations(prev => ({ ...prev, [id]: ended }));
+  }
 
   const viewPeerProfile = (peer: UserProfile) => {
     setInspectedPeer(peer);
@@ -916,20 +925,19 @@ function AppRoutes() {
     }
   }, []);
 
-  // ── 1. Session verification in progress — block protected rendering ────────
-  if (authStatus === 'pending') {
-    return <AuthLoadingScreen />;
-  }
-
-  // ── 2. Public Landing Page ─────────────────────────────────────────────────
+  // The public page can render during session recovery. Protected routes still wait.
   if (pathname === '/' || pathname === '/home') {
+    const signedIn = authStatus === 'authenticated';
     return (
       <LandingPage
-        onStartConnecting={() => navigate('/register')}
+        signedIn={signedIn}
+        onStartConnecting={() => navigate(signedIn ? '/dashboard' : '/register')}
         onLogin={() => navigate('/login')}
       />
     );
   }
+
+  if (authStatus === 'pending') return <AuthLoadingScreen />;
 
   // ── 3. Auth & Onboarding Route ─────────────────────────────────────────────
   if (
@@ -1060,21 +1068,15 @@ function AppRoutes() {
       <AppShell
         activeRoute={currentRouteName}
         onNavigate={(next) => {
+          if (next === 'connect' && currentRouteName !== 'connect') {
+            setLobbyTopic('');
+            setLobbyAudience(accountSettings.preferredAudience);
+          }
           if (next === 'profile') setInspectedPeer(null);
           navigate(`/${next}`);
         }}
         currentUser={currentUser}
         unreadNotifications={unreadNotificationCount}
-        rightPanel={
-          currentRouteName === 'dashboard' ? (
-            <Suspense fallback={null}>
-              <DashboardRightPanel
-                suggestedPeers={[]}
-                onViewProfile={viewPeerProfile}
-              />
-            </Suspense>
-          ) : undefined
-        }
       >
         {actionBanner && (
           <div
@@ -1107,8 +1109,12 @@ function AppRoutes() {
         {currentRouteName === 'dashboard' && (
           <DashboardPage
             currentUser={currentUser}
-            liveOnlineCount={liveOnlineCount}
-            suggestedPeers={[]}
+            onResume={conversation => {
+              if (!conversation.peer) return;
+              selectConversation(conversation.peer, conversation.topic || 'Conversation',
+                conversation.id, conversation.status === 'ended');
+              navigate('/messages');
+            }}
             recentConnections={connections.filter((c) => c.status === 'accepted')}
             onStartRandomConnect={() => openLobbyWith('Anyone')}
             onExploreInterests={(topic) => openLobbyWith('Anyone', topic)}
@@ -1119,6 +1125,7 @@ function AppRoutes() {
 
         {currentRouteName === 'discover' && (
           <DiscoverPage
+            currentUser={currentUser}
             connections={connections}
             blockedUserIds={blockedUsers.map((u) => u.id)}
             liveOnlineCount={liveOnlineCount}
@@ -1126,7 +1133,7 @@ function AppRoutes() {
             onRequestConnection={(peer) => handleRequestConnection(peer)}
             onAcceptConnection={handleAcceptConnection}
             onOpenChat={handleOpenConnectionChat}
-            onOpenConnectLobby={() => navigate('/connect')}
+            onOpenConnectLobby={() => openLobbyWith(accountSettings.preferredAudience)}
           />
         )}
 
@@ -1254,17 +1261,7 @@ function AppRoutes() {
               return older.length;
             }}
             onTypingChange={handleTypingChange}
-            onSelectConversation={async (peer, topic, convId, isEnded) => {
-              setActiveConversationId(convId);
-              activeConversationIdRef.current = convId;
-              setActiveChatPeer(peer);
-              setActiveChatTopic(topic);
-              if (isEnded !== undefined) {
-                setEndedConversations((prev) => ({ ...prev, [convId]: isEnded }));
-              }
-              await syncConversationMessages(convId);
-              messagingWs.markRead(convId);
-            }}
+            onSelectConversation={selectConversation}
             onOpenConnectionChat={handleOpenConnectionChat}
             onRequestConnection={() => {
               if (activeChatPeer) {

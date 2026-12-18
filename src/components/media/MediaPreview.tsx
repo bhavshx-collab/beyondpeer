@@ -27,6 +27,7 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
   onSwitchToText,
   onSwitchToAudio,
 }) => {
+  const requestVersion = useRef(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -39,6 +40,7 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
   const [errorDetails, setErrorDetails] = useState<MediaErrorDetails | null>(null);
 
   const stopPreview = useCallback(() => {
+    requestVersion.current++;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -68,11 +70,17 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
     }
 
     stopPreview();
+    const request = requestVersion.current;
     setChecking(true);
     setErrorDetails(null);
 
     try {
       const stream = await requestUserMediaForMode(mode, 'user');
+      // Permission prompts can resolve after a mode switch or navigation.
+      if (request !== requestVersion.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       streamRef.current = stream;
 
       if (mode === 'video_call' && videoRef.current) {
@@ -112,11 +120,12 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
       onReadyChange(true);
     } catch (err) {
       const classified = await classifyMediaError(err, mode);
+      if (request !== requestVersion.current) return;
       setErrorDetails(classified);
       setReady(false);
       onReadyChange(false);
     } finally {
-      setChecking(false);
+      if (request === requestVersion.current) setChecking(false);
     }
   }, [mode, onReadyChange, stopPreview]);
 
@@ -139,7 +148,7 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
   if (mode === 'text_chat') return null;
 
   return (
-    <div className="border border-[var(--editorial-border)] bg-[var(--editorial-surface)] font-inter">
+    <div className="bp-panel overflow-hidden font-inter">
       <div className="px-4 py-3 border-b border-[var(--editorial-border)] flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-swiss font-medium text-[var(--editorial-ink)]">
           {mode === 'video_call' ? (
@@ -219,7 +228,7 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
         </div>
       ) : mode === 'video_call' ? (
         <div className="p-4 space-y-3 bg-[var(--editorial-bg)]">
-          <div className="relative aspect-video overflow-hidden bg-[#141413] border border-[var(--editorial-border)]">
+          <div className="relative aspect-video overflow-hidden bg-[#0d1424] border border-[var(--editorial-border)]">
             <video
               ref={videoRef}
               autoPlay
@@ -233,7 +242,7 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
               </div>
             )}
             <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-              <div className="px-2.5 py-1 bg-[#141413]/85 text-[#F5F2EA] text-[11px] flex items-center gap-2 border border-white/15">
+              <div className="px-2.5 py-1 bg-[#0d1424]/85 text-[#f3f6ff] text-[11px] flex items-center gap-2 border border-white/15">
                 {previewMuted ? (
                   <MicOff className="w-3 h-3 text-rose-400" />
                 ) : (
@@ -250,7 +259,7 @@ export const MediaPreview: React.FC<MediaPreviewProps> = ({
               <button
                 type="button"
                 onClick={togglePreviewMute}
-                className="px-2.5 py-1 bg-[#141413]/85 hover:bg-[#141413] text-[#F5F2EA] text-[11px] font-swiss font-medium border border-white/15 cursor-pointer"
+                className="px-2.5 py-1 bg-[#0d1424]/85 hover:bg-[#0d1424] text-[#f3f6ff] text-[11px] font-swiss font-medium border border-white/15 cursor-pointer"
               >
                 {previewMuted ? 'Unmute test' : 'Mute test'}
               </button>

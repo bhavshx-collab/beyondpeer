@@ -1,912 +1,281 @@
-import React, { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useState } from 'react';
 import {
-  ArrowDownRight,
   ArrowRight,
+  ArrowUpRight,
+  AudioLines,
+  BrainCircuit,
+  BriefcaseBusiness,
+  CheckCheck,
+  Code2,
+  Compass,
   Menu,
-  Mic,
-  MessageSquare,
+  MessageCircle,
+  MessagesSquare,
   Moon,
+  Palette,
+  Radio,
+  Rocket,
+  ShieldCheck,
   Sun,
+  UsersRound,
   Video,
   X,
 } from 'lucide-react';
 import heroPhoto from '../assets/images/editorial_hero.jpg';
-import conversationPhoto from '../assets/images/editorial_conversation.jpg';
-import communityPhoto from '../assets/images/editorial_community.jpg';
+import callPhoto from '../assets/images/editorial_conversation.jpg';
 import { StudableLogo } from '../components/brand/StudableLogo';
 import { useTheme } from '../utils/theme';
+import './landing.css';
 
 interface LandingPageProps {
   onStartConnecting: () => void;
   onLogin: () => void;
-  onOpenAdminPreview?: () => void;
+  signedIn: boolean;
 }
 
-type PreviewTab = 'discover' | 'connect' | 'conversations';
+const examples = [
+  {
+    label: 'Startups',
+    icon: Rocket,
+    question: 'How did you get your first user?',
+    reply: 'I started with my campus club.',
+  },
+  {
+    label: 'AI & ML',
+    icon: BrainCircuit,
+    question: 'What are you building with AI?',
+    reply: 'A study buddy for my class!',
+  },
+  {
+    label: 'Design',
+    icon: Palette,
+    question: 'Can I show you my portfolio?',
+    reply: 'Sure! Which project was your favourite?',
+  },
+  {
+    label: 'Engineering',
+    icon: Code2,
+    question: 'Want to pair up for a hackathon?',
+    reply: 'I’m in! I can build the API.',
+  },
+  {
+    label: 'Careers',
+    icon: BriefcaseBusiness,
+    question: 'Any tips for my first interview?',
+    reply: 'Let’s do a practice round.',
+  },
+];
 
-const EASE_SWISS: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const steps = [
+  {
+    icon: Compass,
+    title: 'Pick a topic',
+    body: 'Bring a question, choose an interest or let a random match surprise you.',
+  },
+  {
+    icon: Radio,
+    title: 'Meet one person',
+    body: 'Choose a format and review your match. The conversation starts when you both accept.',
+  },
+  {
+    icon: UsersRound,
+    title: 'Keep in touch',
+    body: 'Send a connection request if you clicked. You can pick up the conversation later in Messages.',
+  },
+];
 
-export const LandingPage: React.FC<LandingPageProps> = ({
-  onStartConnecting,
-  onLogin,
-  onOpenAdminPreview,
-}) => {
+export function LandingPage({ onStartConnecting, onLogin, signedIn }: LandingPageProps) {
   const { theme, toggleTheme } = useTheme();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activePreview, setActivePreview] = useState<PreviewTab>('discover');
-  const shouldReduceMotion = useReducedMotion();
-
-  const revealMotion = shouldReduceMotion
-    ? {}
-    : {
-        initial: { opacity: 0, y: 12 },
-        whileInView: { opacity: 1, y: 0 },
-        viewport: { once: true, amount: 0.2 },
-        transition: { duration: 0.45, ease: EASE_SWISS },
-      };
-
-  const heroMotion = shouldReduceMotion
-    ? {}
-    : {
-        initial: { opacity: 0, y: 12 },
-        animate: { opacity: 1, y: 0 },
-        transition: { duration: 0.5, ease: EASE_SWISS },
-      };
+  const [open, setOpen] = useState(false);
+  const [example, setExample] = useState(examples[0]);
+  const action = signedIn ? 'Open dashboard' : 'Get started';
 
   return (
-    <div className="min-h-screen bg-[var(--editorial-bg)] text-[var(--editorial-ink)] font-inter selection:bg-[var(--editorial-cobalt)] selection:text-white flex flex-col">
-      {/* Minimal Branded Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[var(--editorial-border)] bg-[var(--editorial-bg)]/95 backdrop-blur-sm">
-        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 h-15 flex items-center justify-between gap-6">
-          <a
-            href="#top"
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--editorial-cobalt)]"
-          >
-            <StudableLogo size="md" />
+    <div
+      id="top"
+      className="welcome"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false);
+      }}
+    >
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--editorial-bg)]/95 backdrop-blur">
+        <div className="wrap h-17 sm:h-20 flex items-center justify-between gap-2">
+          <a href="#top" aria-label="BeyondPeer home" onClick={() => setOpen(false)}>
+            <StudableLogo size="lg" />
           </a>
-
-          <nav
-            aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-8 text-[13px] font-medium text-[var(--editorial-ink-muted)]"
-          >
-            <a
-              href="#how-it-works"
-              className="hover:text-[var(--editorial-ink)] transition-colors"
-            >
+          <nav id="welcome-links" aria-label="Main" className={open ? 'expanded' : ''}>
+            <a href="#inside-beyondpeer" onClick={() => setOpen(false)}>
+              Topics
+            </a>
+            <a href="#how-it-works" onClick={() => setOpen(false)}>
               How it works
             </a>
-            <a
-              href="#inside-beyondpeer"
-              className="hover:text-[var(--editorial-ink)] transition-colors"
-            >
-              Product
-            </a>
-            <a
-              href="#safety"
-              className="hover:text-[var(--editorial-ink)] transition-colors"
-            >
+            <a href="#safety" onClick={() => setOpen(false)}>
               Safety
             </a>
+            <button type="button" className="md:hidden" onClick={toggleTheme}>
+              Switch to {theme === 'dark' ? 'light' : 'dark'} mode
+            </button>
           </nav>
-
-          <div className="hidden md:flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-5">
             <button
-              type="button"
+              className="hidden md:grid place-items-center size-10 hover:bg-[var(--bg-subtle)]"
               onClick={toggleTheme}
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              title={theme === 'dark' ? 'Warm paper light mode' : 'Charcoal dark mode'}
-              className="w-9 h-9 inline-flex items-center justify-center border border-[var(--editorial-border)] hover:border-[var(--editorial-border-strong)] text-[var(--editorial-ink-muted)] hover:text-[var(--editorial-ink)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--editorial-cobalt)]"
+              aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
             >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
-
-            <button
-              type="button"
-              onClick={onLogin}
-              className="px-3.5 h-9 text-[13px] font-medium text-[var(--editorial-ink)] hover:text-[var(--editorial-cobalt)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--editorial-cobalt)]"
-            >
-              Sign in
-            </button>
-
-            <button
-              type="button"
-              onClick={onStartConnecting}
-              className="group px-4 h-9 bg-[var(--editorial-cobalt)] hover:bg-[var(--editorial-cobalt-hover)] text-white text-[13px] font-swiss font-medium tracking-[-0.01em] inline-flex items-center gap-2 cursor-pointer active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--editorial-cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--editorial-bg)]"
-            >
-              Find your people
-              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-            </button>
-          </div>
-
-          {/* Mobile Controls */}
-          <div className="flex md:hidden items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              className="w-9 h-9 inline-flex items-center justify-center border border-[var(--editorial-border)] text-[var(--editorial-ink)] cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {!signedIn && (
+              <button className="text-sm font-semibold p-2 hover:text-[var(--accent)]" onClick={onLogin}>
+                Log in
+              </button>
+            )}
+            <button className="bp-primary max-sm:hidden!" onClick={onStartConnecting}>
+              {action}
+              <ArrowUpRight size={16} />
             </button>
             <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={mobileMenuOpen}
-              className="w-9 h-9 inline-flex items-center justify-center border border-[var(--editorial-border)] text-[var(--editorial-ink)] cursor-pointer"
+              className="md:hidden size-10 grid place-items-center"
+              aria-expanded={open}
+              aria-label="Navigation menu"
+              aria-controls="welcome-links"
+              onClick={() => setOpen(!open)}
             >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              {open ? <X /> : <Menu />}
             </button>
           </div>
         </div>
-
-        {/* Mobile Menu Drawer */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[var(--editorial-border)] bg-[var(--editorial-bg)] px-5 py-4 space-y-4">
-            <div className="flex flex-col space-y-2.5 text-sm font-medium text-[var(--editorial-ink)]">
-              <a
-                href="#how-it-works"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 border-b border-[var(--editorial-border)]"
-              >
-                How it works
-              </a>
-              <a
-                href="#inside-beyondpeer"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 border-b border-[var(--editorial-border)]"
-              >
-                Product
-              </a>
-              <a
-                href="#safety"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-1.5 border-b border-[var(--editorial-border)]"
-              >
-                Safety
-              </a>
-            </div>
-            <div className="flex flex-col gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onStartConnecting();
-                }}
-                className="w-full h-11 bg-[var(--editorial-cobalt)] text-white font-swiss font-medium text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                Find your people
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onLogin();
-                }}
-                className="w-full h-10 border border-[var(--editorial-border-strong)] text-sm font-medium text-[var(--editorial-ink)] cursor-pointer"
-              >
-                Sign in
-              </button>
-            </div>
-          </div>
-        )}
       </header>
 
-      <main id="top" className="flex-1">
-        {/* 1. Bold Editorial Hero */}
-        <section className="border-b border-[var(--editorial-border)]">
-          <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 pt-8 pb-11 lg:pt-12 lg:pb-16">
-            <motion.div
-              {...heroMotion}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start"
-            >
-              {/* Left Typographic Column */}
-              <div className="lg:col-span-7 space-y-6 lg:pr-6">
-                <div className="flex items-center gap-3 text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-muted)]">
-                  <span>00</span>
-                  <span className="w-8 h-px bg-[var(--editorial-border-strong)]" />
-                  <span>For students &amp; professionals</span>
-                </div>
-
-                <h1 className="font-swiss font-semibold text-[clamp(2.5rem,5.4vw,4.95rem)] leading-[0.98] tracking-[-0.035em] text-[var(--editorial-ink)]">
-                  The world is full of people.{' '}
-                  <span className="font-editorial italic font-normal text-[1.06em] tracking-[-0.015em] text-[var(--editorial-cobalt)] block sm:inline">
-                    Find yours.
-                  </span>
-                </h1>
-
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 pt-4 border-t border-[var(--editorial-border)]">
-                  <p className="sm:col-span-7 text-base sm:text-[17px] leading-[1.6] text-[var(--editorial-ink-muted)]">
-                    Beyond connections. Beyond boundaries. A real-time networking platform where
-                    students and professionals meet, exchange ideas and discover opportunities.
-                  </p>
-
-                  <div className="sm:col-span-5 flex flex-col items-start gap-3">
-                    <button
-                      type="button"
-                      onClick={onStartConnecting}
-                      className="group w-full sm:w-auto px-6 h-12 bg-[var(--editorial-cobalt)] hover:bg-[var(--editorial-cobalt-hover)] text-white font-swiss font-medium text-sm tracking-[-0.01em] inline-flex items-center justify-center gap-2.5 cursor-pointer active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--editorial-cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--editorial-bg)]"
-                    >
-                      Find your people
-                      <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </button>
-
-                    <a
-                      href="#how-it-works"
-                      className="group inline-flex items-center gap-1.5 text-sm font-swiss font-medium text-[var(--editorial-ink)] hover:text-[var(--editorial-cobalt)] py-1 border-b border-[var(--editorial-border-strong)] hover:border-[var(--editorial-cobalt)]"
-                    >
-                      Explore how it works
-                      <ArrowDownRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Editorial Photograph */}
-              <div className="lg:col-span-5">
-                <figure className="group space-y-2">
-                  <div className="aspect-[4/3] lg:aspect-[5/4] overflow-hidden bg-[var(--editorial-surface)] border border-[var(--editorial-border)]">
-                    <img
-                      src={heroPhoto}
-                      alt="Two people having an open conversation with a notebook beside a sunlit window"
-                      loading="eager"
-                      decoding="async"
-                      fetchPriority="high"
-                      className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.02] motion-reduce:transform-none"
-                    />
-                  </div>
-                  <figcaption className="flex items-center justify-between text-[11px] font-swiss uppercase tracking-[0.08em] text-[var(--editorial-ink-subtle)]">
-                    <span>Fig. 01 — Real conversation, person to person</span>
-                    <span>Shared Curiosity</span>
-                  </figcaption>
-                </figure>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* 2. Human Connection & Problem Statement */}
-        <section className="border-b border-[var(--editorial-border)]">
-          <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-12 lg:py-16">
-            <motion.div
-              {...revealMotion}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
-            >
-              <div className="lg:col-span-4 space-y-4">
-                <div className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-muted)]">
-                  01 / Why BeyondPeer Exists
-                </div>
-
-                <figure className="group space-y-2">
-                  <div className="aspect-[4/5] sm:aspect-[3/4] overflow-hidden bg-[var(--editorial-surface)] border border-[var(--editorial-border)]">
-                    <img
-                      src={communityPhoto}
-                      alt="Two people walking together through a sunlit courtyard talking naturally"
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.02] motion-reduce:transform-none"
-                    />
-                  </div>
-                  <figcaption className="text-[11px] font-swiss uppercase tracking-[0.08em] text-[var(--editorial-ink-subtle)]">
-                    Fig. 02 — Good conversations change where you go next
-                  </figcaption>
-                </figure>
-              </div>
-
-              <div className="lg:col-span-8 lg:pl-6 space-y-6">
-                <h2 className="font-swiss font-semibold text-[clamp(1.8rem,3.4vw,2.9rem)] leading-[1.08] tracking-[-0.03em] text-[var(--editorial-ink)]">
-                  Most platforms give you an audience.{' '}
-                  <span className="font-editorial italic font-normal text-[var(--editorial-cobalt)]">
-                    Very few give you a conversation.
-                  </span>
-                </h2>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-5 border-t border-[var(--editorial-border)] text-[15px] leading-[1.68] text-[var(--editorial-ink-muted)]">
-                  <p>
-                    It has never been easier to follow thousands of people, yet harder to actually
-                    sit down and talk with one person who shares what you care about—whether
-                    you are figuring out your next career step or exploring a subject deeply.
-                  </p>
-                  <p>
-                    BeyondPeer replaces endless scrolling with calm, direct conversation. Instead of
-                    posting for attention, you find thoughtful peers and talk face to face, by
-                    voice, or over message when you both want to listen.
-                  </p>
-                </div>
-
-                <div className="pt-5 border-t border-[var(--editorial-border)] grid grid-cols-1 sm:grid-cols-3 gap-6">
-                  <div>
-                    <p className="font-swiss font-medium text-xs uppercase tracking-[0.1em] text-[var(--editorial-cobalt)]">
-                      No noise
-                    </p>
-                    <p className="mt-1.5 text-sm text-[var(--editorial-ink-muted)] leading-relaxed">
-                      Your attention stays on the person across from you, not an algorithmic feed.
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-swiss font-medium text-xs uppercase tracking-[0.1em] text-[var(--editorial-cobalt)]">
-                      Honest context
-                    </p>
-                    <p className="mt-1.5 text-sm text-[var(--editorial-ink-muted)] leading-relaxed">
-                      See what someone is studying, building, or happy to mentor on—without follower counts.
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-swiss font-medium text-xs uppercase tracking-[0.1em] text-[var(--editorial-cobalt)]">
-                      Career &amp; craft
-                    </p>
-                    <p className="mt-1.5 text-sm text-[var(--editorial-ink-muted)] leading-relaxed">
-                      Ask real questions to people working in fields you want to understand better.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* 3. Discover, Connect & Build Relationships */}
-        <section id="how-it-works" className="border-b border-[var(--editorial-border)]">
-          <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-12 lg:py-16">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[var(--editorial-border)] items-end">
-              <div className="lg:col-span-7 space-y-2.5">
-                <div className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-muted)]">
-                  02 / How BeyondPeer Works
-                </div>
-                <h2 className="font-swiss font-semibold text-[clamp(1.8rem,3.3vw,2.85rem)] leading-[1.08] tracking-[-0.03em]">
-                  Three simple steps from{' '}
-                  <span className="font-editorial italic font-normal text-[var(--editorial-cobalt)]">
-                    strangers to peers.
-                  </span>
-                </h2>
-              </div>
-              <p className="lg:col-span-5 text-[15px] leading-[1.65] text-[var(--editorial-ink-muted)]">
-                Explore profiles at your own pace, or step straight into a live conversation with
-                someone who wants to talk right now.
-              </p>
+      <main>
+        <section className="wrap welcome-hero">
+          <div>
+            <div className="bp-label">
+              <Radio size={18} /> One-on-one networking
             </div>
+            <h1>
+              Find your people.
+              <br />
+              <span>Talk live.</span>
+            </h1>
+            <p className="hero-detail">
+              Meet students, founders and professionals who share your interests. Go from a question to a
+              real conversation in one match.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button className="bp-primary" onClick={onStartConnecting}>
+                {signedIn ? action : 'Start connecting'} <ArrowRight size={19} />
+              </button>
+              <a className="bp-outline" href="#how-it-works">
+                How it works
+              </a>
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 mt-6 text-sm text-[var(--text-secondary)]">
+              <span className="flex gap-2 items-center">
+                <MessageCircle size={17} />
+                Text
+              </span>
+              <span className="flex gap-2 items-center">
+                <AudioLines size={17} />
+                Voice
+              </span>
+              <span className="flex gap-2 items-center">
+                <Video size={17} />
+                Video
+              </span>
+            </div>
+          </div>
 
-            <div className="divide-y divide-[var(--editorial-border)]">
-              {[
-                {
-                  index: '01',
-                  eyebrow: 'Find peers',
-                  title: 'Discover',
-                  summary:
-                    'Browse real people by what they study, work on, or care about. Reach out to someone whose curiosity or career path speaks to yours.',
-                  points: [
-                    'Search across students, builders, founders, and mentors',
-                    'Read what someone is working on before saying hello',
-                  ],
-                },
-                {
-                  index: '02',
-                  eyebrow: 'Talk live',
-                  title: 'Connect',
-                  summary:
-                    'When you are free to talk, join Connect Live to be paired one-on-one—either spontaneously or around a shared interest or question.',
-                  points: [
-                    'Pick text, voice, or video depending on your mood',
-                    'Both people see the topic and accept before entering',
-                  ],
-                },
-                {
-                  index: '03',
-                  eyebrow: 'Keep talking',
-                  title: 'Build Relationships',
-                  summary:
-                    'Good conversations shouldn’t end when a call finishes. Send a connection request anytime to keep exchanging advice, feedback, and ideas.',
-                  points: [
-                    'Stay in touch through quiet one-on-one messages',
-                    'Grow an honest circle across schools and industries',
-                  ],
-                },
-              ].map((step) => (
-                <motion.article
-                  key={step.index}
-                  {...revealMotion}
-                  className="py-8 lg:py-9 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-start"
-                >
-                  <div className="lg:col-span-4 flex items-baseline gap-4">
-                    <span className="font-editorial italic text-4xl sm:text-5xl text-[var(--editorial-cobalt)] leading-none">
-                      {step.index}
-                    </span>
-                    <div>
-                      <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
-                        {step.eyebrow}
-                      </p>
-                      <h3 className="font-swiss font-semibold text-2xl sm:text-[26px] tracking-[-0.025em] text-[var(--editorial-ink)] mt-0.5">
-                        {step.title}
-                      </h3>
-                    </div>
+          <figure className="preview">
+            <img src={heroPhoto} fetchPriority="high" alt="Two peers sharing ideas at a café" />
+            <svg
+              aria-hidden="true"
+              className="sunburst"
+              viewBox="0 0 70 64"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="6"
+              strokeLinecap="round"
+            >
+              <path d="M12 54 4 50M33 38 10 15M54 24 51 4" />
+            </svg>
+            <figcaption aria-label="Example conversation" aria-live="polite" key={example.label}>
+              <span>{example.question}</span>
+              <span>
+                {example.reply}
+                <CheckCheck size={16} aria-hidden="true" />
+              </span>
+            </figcaption>
+          </figure>
+        </section>
+
+        <section className="wrap topics" id="inside-beyondpeer" aria-label="Conversation examples">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <MessagesSquare size={18} /> Preview a topic
+          </div>
+          <div className="flex flex-wrap gap-2 sm:gap-3">
+            {examples.map((item) => (
+              <button key={item.label} onClick={() => setExample(item)} aria-pressed={item === example}>
+                <item.icon size={17} />
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section id="how-it-works" className="bg-[var(--editorial-surface)] py-16 sm:py-22">
+          <div className="wrap">
+            <p className="bp-label">How it works</p>
+            <h2>From strangers to peers.</h2>
+            <div className="grid md:grid-cols-3 gap-5 mt-8">
+              {steps.map(({ icon: Icon, title, body }, i) => (
+                <article className="bp-panel p-7" key={title}>
+                  <div className="flex justify-between items-center mb-7 text-[var(--accent)]">
+                    <Icon size={27} />
+                    <span className="text-sm font-semibold">0{i + 1}</span>
                   </div>
-
-                  <p className="lg:col-span-5 text-[15px] leading-[1.68] text-[var(--editorial-ink-muted)]">
-                    {step.summary}
-                  </p>
-
-                  <ul className="lg:col-span-3 space-y-2 text-[13px] text-[var(--editorial-ink)] border-l border-[var(--editorial-border)] pl-4">
-                    {step.points.map((point) => (
-                      <li key={point} className="leading-relaxed">
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-                </motion.article>
+                  <h3 className="bp-section-title">{title}</h3>
+                  <p className="mt-2 leading-relaxed text-[var(--text-secondary)]">{body}</p>
+                </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 4. Actual BeyondPeer Interface Previews (Interactive Showcase) */}
-        <section id="inside-beyondpeer" className="border-b border-[var(--editorial-border)]">
-          <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-12 lg:py-16">
-            <motion.div {...revealMotion} className="space-y-8">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-                <div className="lg:col-span-6 space-y-2">
-                  <div className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-muted)]">
-                    03 / Inside BeyondPeer
-                  </div>
-                  <h2 className="font-swiss font-semibold text-[clamp(1.75rem,3.1vw,2.6rem)] leading-[1.08] tracking-[-0.03em]">
-                    A calm space built around{' '}
-                    <span className="font-editorial italic font-normal text-[var(--editorial-cobalt)]">
-                      listening.
-                    </span>
-                  </h2>
-                </div>
-
-                {/* Swiss Tab Switcher */}
-                <div className="lg:col-span-6 flex flex-wrap lg:justify-end gap-2">
-                  {(
-                    [
-                      { id: 'discover', label: '01 · Discover' },
-                      { id: 'connect', label: '02 · Live Matching' },
-                      { id: 'conversations', label: '03 · Conversations' },
-                    ] as { id: PreviewTab; label: string }[]
-                  ).map((tab) => {
-                    const active = activePreview === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActivePreview(tab.id)}
-                        aria-pressed={active}
-                        className={`px-4 h-9 text-xs font-swiss font-medium tracking-[0.02em] border cursor-pointer transition-colors ${
-                          active
-                            ? 'bg-[var(--editorial-ink)] text-[var(--editorial-bg)] border-[var(--editorial-ink)]'
-                            : 'bg-transparent text-[var(--editorial-ink-muted)] border-[var(--editorial-border)] hover:border-[var(--editorial-border-strong)] hover:text-[var(--editorial-ink)]'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Framed Architectural Preview Stage */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 border border-[var(--editorial-border)] bg-[var(--editorial-surface)]">
-                {/* Left Context Caption */}
-                <div className="lg:col-span-4 p-6 sm:p-8 border-b lg:border-b-0 lg:border-r border-[var(--editorial-border)] flex flex-col justify-between gap-6">
-                  <div className="space-y-3">
-                    <span className="text-[11px] font-swiss uppercase tracking-[0.12em] text-[var(--editorial-cobalt)]">
-                      Illustrative workspace preview
-                    </span>
-                    <h3 className="font-swiss font-semibold text-xl text-[var(--editorial-ink)]">
-                      {activePreview === 'discover' && 'Browse real people by interests and craft'}
-                      {activePreview === 'connect' && 'Pair live around a topic you choose'}
-                      {activePreview === 'conversations' && 'Talk without distraction, and stay connected'}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-[var(--editorial-ink-muted)]">
-                      {activePreview === 'discover' &&
-                        'Filter between students and working professionals, check who is open to talking right now, and read what someone cares about before saying hello.'}
-                      {activePreview === 'connect' &&
-                        'Choose text, voice, or video, check your microphone and camera beforehand, and review every match proposal together before a call opens.'}
-                      {activePreview === 'conversations' &&
-                        'Whether inside a live video call or a quiet text thread, you can ask questions, send a connection request, or politely step away at any moment.'}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={onStartConnecting}
-                    className="group self-start inline-flex items-center gap-2 text-xs font-swiss font-medium uppercase tracking-[0.08em] text-[var(--editorial-ink)] hover:text-[var(--editorial-cobalt)] cursor-pointer"
-                  >
-                    Try BeyondPeer yourself
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </button>
-                </div>
-
-                {/* Right Authentic UI Frame */}
-                <div className="lg:col-span-8 p-5 sm:p-8 bg-[var(--editorial-bg)]">
-                  {activePreview === 'discover' && (
-                    <div className="border border-[var(--editorial-border)] bg-[var(--editorial-bg)] divide-y divide-[var(--editorial-border)]">
-                      <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-[var(--editorial-surface)]">
-                        <span className="font-swiss text-xs font-medium text-[var(--editorial-ink)]">
-                          Discover · Directory Filters
-                        </span>
-                        <div className="flex items-center gap-1.5 text-[11px] font-swiss">
-                          <span className="px-2 py-0.5 border border-[var(--editorial-ink)] text-[var(--editorial-ink)]">
-                            All
-                          </span>
-                          <span className="px-2 py-0.5 border border-[var(--editorial-border)] text-[var(--editorial-ink-muted)]">
-                            Students
-                          </span>
-                          <span className="px-2 py-0.5 border border-[var(--editorial-border)] text-[var(--editorial-ink-muted)]">
-                            Professionals
-                          </span>
-                        </div>
-                      </div>
-
-                      {[
-                        {
-                          initials: 'MK',
-                          name: 'Meera Krishnan',
-                          role: 'Industrial Design Student · Portfolio & systems thinking',
-                          tags: ['Design', 'Education', 'Research'],
-                          action: 'View Profile',
-                        },
-                        {
-                          initials: 'DL',
-                          name: 'Daniel Lindqvist',
-                          role: 'Staff Backend Engineer · Happy to talk architecture & early careers',
-                          tags: ['Programming', 'Career Development'],
-                          action: 'Connect',
-                        },
-                      ].map((row) => (
-                        <div
-                          key={row.name}
-                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                        >
-                          <div className="flex items-start gap-3">
-                            <div className="w-9 h-9 border border-[var(--editorial-border-strong)] bg-[var(--editorial-surface)] flex items-center justify-center font-swiss text-xs font-semibold shrink-0">
-                              {row.initials}
-                            </div>
-                            <div className="space-y-1">
-                              <p className="font-swiss font-semibold text-sm text-[var(--editorial-ink)]">
-                                {row.name}
-                              </p>
-                              <p className="text-xs text-[var(--editorial-ink-muted)]">
-                                {row.role}
-                              </p>
-                              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                                {row.tags.map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="px-2 py-0.5 text-[11px] border border-[var(--editorial-border)] text-[var(--editorial-ink-muted)]"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                          <span className="self-start sm:self-center px-3 py-1.5 text-xs font-swiss font-medium border border-[var(--editorial-border-strong)] text-[var(--editorial-ink)] shrink-0">
-                            {row.action}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {activePreview === 'connect' && (
-                    <div className="border border-[var(--editorial-border)] bg-[var(--editorial-bg)]">
-                      <div className="px-4 py-3 border-b border-[var(--editorial-border)] bg-[var(--editorial-surface)] flex flex-wrap items-center justify-between gap-3">
-                        <span className="font-swiss text-xs font-medium text-[var(--editorial-ink)]">
-                          Connect Live · Match Proposal
-                        </span>
-                        <div className="flex items-center gap-2 text-[11px] font-swiss text-[var(--editorial-ink-muted)]">
-                          <span className="inline-flex items-center gap-1">
-                            <MessageSquare className="w-3 h-3" /> Text
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Mic className="w-3 h-3" /> Audio
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[var(--editorial-cobalt)] font-semibold">
-                            <Video className="w-3 h-3" /> Video
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="p-5 space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--editorial-border)]">
-                          <div>
-                            <p className="text-[11px] font-swiss uppercase tracking-[0.1em] text-[var(--editorial-cobalt)]">
-                              Topic matched
-                            </p>
-                            <p className="font-swiss font-semibold text-base text-[var(--editorial-ink)] mt-0.5">
-                              Switching from academia into applied product engineering
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-start gap-3.5">
-                          <div className="w-10 h-10 border border-[var(--editorial-border-strong)] bg-[var(--editorial-surface)] flex items-center justify-center font-swiss text-xs font-semibold shrink-0">
-                            SO
-                          </div>
-                          <div className="space-y-1">
-                            <p className="font-swiss font-semibold text-sm text-[var(--editorial-ink)]">
-                              Soraia Oliveira · Mentor
-                            </p>
-                            <p className="text-xs text-[var(--editorial-ink-muted)] leading-relaxed">
-                              Former physics researcher now leading developer tools teams. Always glad
-                              to compare notes on career transitions.
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="pt-3 border-t border-[var(--editorial-border)] flex flex-wrap items-center justify-between gap-3 text-xs">
-                          <span className="text-[var(--editorial-ink-subtle)]">
-                            Camera &amp; mic stay paused until both people accept
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <span className="px-3 py-1.5 border border-[var(--editorial-border-strong)] font-swiss text-[var(--editorial-ink)]">
-                              Pass
-                            </span>
-                            <span className="px-3.5 py-1.5 bg-[var(--editorial-cobalt)] text-white font-swiss font-medium">
-                              Accept Match
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {activePreview === 'conversations' && (
-                    <div className="border border-[var(--editorial-border)] bg-[var(--editorial-bg)]">
-                      <div className="px-4 py-3 border-b border-[var(--editorial-border)] bg-[var(--editorial-surface)] flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)] flex items-center justify-center font-swiss text-[11px] font-semibold">
-                            AR
-                          </div>
-                          <div>
-                            <p className="font-swiss font-semibold text-xs text-[var(--editorial-ink)]">
-                              Arjun Raman
-                            </p>
-                            <p className="text-[11px] text-[var(--editorial-ink-subtle)]">
-                              Topic: First-year design &amp; engineering internships
-                            </p>
-                          </div>
-                        </div>
-                        <span className="px-2.5 py-1 border border-[var(--editorial-border-strong)] text-[11px] font-swiss font-medium">
-                          Connect
-                        </span>
-                      </div>
-
-                      <div className="p-5 space-y-3 text-xs sm:text-[13px]">
-                        <div className="max-w-md border border-[var(--editorial-border)] bg-[var(--editorial-surface)] p-3 text-[var(--editorial-ink)] leading-relaxed">
-                          When you moved from personal class projects to applying for teams, what made
-                          your portfolio stand out most?
-                        </div>
-                        <div className="max-w-md ml-auto bg-[var(--editorial-cobalt)] text-white p-3 leading-relaxed">
-                          Writing honestly about one messy trade-off I actually had to solve—way more
-                          than polishing ten screenshots. Happy to look over yours if you want.
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* 5. Text, Audio & Video Communication */}
-        <section id="communication" className="border-b border-[var(--editorial-border)]">
-          <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-12 lg:py-16">
-            <motion.div
-              {...revealMotion}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
-            >
-              <div className="lg:col-span-6 space-y-6">
-                <div className="space-y-2.5">
-                  <div className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-muted)]">
-                    04 / How You Talk
-                  </div>
-                  <h2 className="font-swiss font-semibold text-[clamp(1.8rem,3.3vw,2.75rem)] leading-[1.08] tracking-[-0.03em]">
-                    Talk in the way that fits{' '}
-                    <span className="font-editorial italic font-normal text-[var(--editorial-cobalt)]">
-                      the moment.
-                    </span>
-                  </h2>
-                  <p className="text-[15px] leading-[1.65] text-[var(--editorial-ink-muted)] max-w-xl">
-                    Some ideas are easier to write out thoughtfully; others flow faster over a voice
-                    or video conversation. Move cleanly between all three.
-                  </p>
-                </div>
-
-                <div className="border-t border-[var(--editorial-border)] divide-y divide-[var(--editorial-border)]">
-                  {[
-                    {
-                      mode: 'Text Chat',
-                      tag: 'Quiet & thoughtful',
-                      desc: 'Start with written messages when you want space to think, share links, or chat from a library or commute.',
-                    },
-                    {
-                      mode: 'Audio Call',
-                      tag: 'Voice without camera pressure',
-                      desc: 'Check your microphone before entering, then talk directly by voice without needing to be on video.',
-                    },
-                    {
-                      mode: 'Video Call',
-                      tag: 'Face to face',
-                      desc: 'Preview your camera first, keep live text chat open alongside the call, and mute or step away cleanly whenever you want.',
-                    },
-                  ].map((item) => (
-                    <div
-                      key={item.mode}
-                      className="py-4 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-baseline"
-                    >
-                      <div className="sm:col-span-4">
-                        <h3 className="font-swiss font-semibold text-base text-[var(--editorial-ink)]">
-                          {item.mode}
-                        </h3>
-                        <span className="text-[11px] font-swiss uppercase tracking-[0.1em] text-[var(--editorial-cobalt)]">
-                          {item.tag}
-                        </span>
-                      </div>
-                      <p className="sm:col-span-8 text-sm leading-relaxed text-[var(--editorial-ink-muted)]">
-                        {item.desc}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="lg:col-span-6">
-                <figure className="group space-y-2">
-                  <div className="aspect-[4/3] overflow-hidden bg-[var(--editorial-surface)] border border-[var(--editorial-border)]">
-                    <img
-                      src={conversationPhoto}
-                      alt="A designer smiling naturally during a calm conversation from a desk"
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.02] motion-reduce:transform-none"
-                    />
-                  </div>
-                  <figcaption className="flex items-center justify-between text-[11px] font-swiss uppercase tracking-[0.08em] text-[var(--editorial-ink-subtle)]">
-                    <span>Fig. 03 — Text, voice, or video on your terms</span>
-                    <span>Preview First</span>
-                  </figcaption>
-                </figure>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* 6. Trust, Privacy & Safety */}
-        <section id="safety" className="border-b border-[var(--editorial-border)]">
-          <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-12 lg:py-16">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-              <div className="lg:col-span-5 space-y-3">
-                <div className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-muted)]">
-                  05 / Safety &amp; Privacy
-                </div>
-                <h2 className="font-swiss font-semibold text-[clamp(1.8rem,3.2vw,2.65rem)] leading-[1.08] tracking-[-0.03em]">
-                  Respectful conversations{' '}
-                  <span className="font-editorial italic font-normal text-[var(--editorial-cobalt)]">
-                    require clear control.
-                  </span>
-                </h2>
-                <p className="text-[15px] leading-[1.65] text-[var(--editorial-ink-muted)]">
-                  Meeting someone new online only works when boundaries are obvious and always
-                  within reach.
-                </p>
-              </div>
-
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 border-t sm:border-t-0 border-[var(--editorial-border)]">
-                {[
-                  {
-                    title: 'Both people confirm first',
-                    body: 'Every live match shows who you are pairing with and your topic. A room opens only when both sides choose to join.',
-                  },
-                  {
-                    title: 'Check your mic and camera early',
-                    body: 'Audio and video previews run on your device before you join the queue, so there are never sudden camera surprises.',
-                  },
-                  {
-                    title: 'Leave, block, or report immediately',
-                    body: 'If a conversation isn’t right, you can end it, move on to someone else, block future matches, or send a report in one step.',
-                  },
-                  {
-                    title: 'Decide how you are found',
-                    body: 'Turn random matching discovery or online status visibility on or off anytime inside your Settings.',
-                  },
-                ].map((item, idx) => (
-                  <div
-                    key={item.title}
-                    className={`py-5 sm:px-6 border-b border-[var(--editorial-border)] ${
-                      idx % 2 === 1 ? 'sm:border-l' : ''
-                    } ${idx < 2 ? 'sm:border-t' : ''}`}
-                  >
-                    <span className="text-[11px] font-swiss uppercase tracking-[0.12em] text-[var(--editorial-cobalt)]">
-                      0{idx + 1}
-                    </span>
-                    <h3 className="mt-1.5 font-swiss font-semibold text-base text-[var(--editorial-ink)]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[var(--editorial-ink-muted)]">
-                      {item.body}
-                    </p>
-                  </div>
-                ))}
-              </div>
+        <section
+          className="wrap grid md:grid-cols-2 gap-9 md:gap-18 items-center py-16 sm:py-22"
+          id="safety"
+        >
+          <img
+            src={callPhoto}
+            loading="lazy"
+            alt="A participant wearing headphones on a laptop call"
+            className="rounded-3xl w-full"
+          />
+          <div>
+            <div className="bp-label">
+              <ShieldCheck size={17} />
+              Your safety
             </div>
-          </div>
-        </section>
-
-        {/* 7. Strong Closing CTA */}
-        <section className="border-b border-[var(--editorial-border)]">
-          <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 py-14 lg:py-20">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-              <div className="lg:col-span-8 space-y-3">
-                <div className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-muted)]">
-                  06 / Begin
-                </div>
-                <h2 className="font-swiss font-semibold text-[clamp(2.35rem,4.9vw,4.35rem)] leading-[1] tracking-[-0.035em] text-[var(--editorial-ink)]">
-                  Less scrolling.{' '}
-                  <span className="font-editorial italic font-normal text-[var(--editorial-cobalt)] block sm:inline">
-                    More connecting.
-                  </span>
-                </h2>
-              </div>
-
-              <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-3">
-                <button
-                  type="button"
-                  onClick={onStartConnecting}
-                  className="group px-7 h-12 bg-[var(--editorial-cobalt)] hover:bg-[var(--editorial-cobalt-hover)] text-white font-swiss font-medium text-sm tracking-[-0.01em] inline-flex items-center gap-2.5 cursor-pointer active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--editorial-cobalt)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--editorial-bg)]"
-                >
-                  Find your people
-                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onLogin}
-                  className="text-sm font-swiss font-medium text-[var(--editorial-ink-muted)] hover:text-[var(--editorial-ink)] py-1 cursor-pointer"
-                >
-                  Already have an account? Sign in →
-                </button>
-              </div>
-            </div>
+            <h2>You choose who to talk to.</h2>
+            <p className="my-6 leading-relaxed text-[var(--text-secondary)]">
+              Start with text or preview your camera and microphone before a call. You can decline a
+              match, leave, block or report someone at any time. Voice and video require an adult account
+              and may be unavailable.
+            </p>
+            <button className="bp-primary" onClick={onStartConnecting}>
+              {action}
+              <ArrowRight size={18} />
+            </button>
           </div>
         </section>
       </main>
-
-      {/* Minimal Footer */}
-      <footer className="bg-[var(--editorial-bg)] py-6">
-        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--editorial-ink-subtle)]">
-          <div className="flex items-center gap-3">
-            <StudableLogo size="sm" />
-            <span>·</span>
-            <span>Beyond connections. Beyond boundaries.</span>
-          </div>
-
-          <div className="flex items-center gap-5">
-            {onOpenAdminPreview && (
-              <button
-                type="button"
-                onClick={onOpenAdminPreview}
-                className="hover:text-[var(--editorial-ink)] cursor-pointer"
-              >
-                Moderation
-              </button>
-            )}
-            <a href="#how-it-works" className="hover:text-[var(--editorial-ink)]">
-              How it works
-            </a>
-            <a href="#inside-beyondpeer" className="hover:text-[var(--editorial-ink)]">
-              Product
-            </a>
-            <a href="#safety" className="hover:text-[var(--editorial-ink)]">
-              Safety
-            </a>
-            <span>© {new Date().getFullYear()} BeyondPeer</span>
-          </div>
-        </div>
+      <footer className="wrap border-t border-[var(--border-subtle)] py-7 flex justify-between items-center gap-3">
+        <StudableLogo />
+        <a className="bp-link" href="#top">
+          Back to top ↑
+        </a>
       </footer>
     </div>
   );
-};
+}

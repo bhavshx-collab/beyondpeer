@@ -89,7 +89,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
       </header>
 
       {notifications.length === 0 ? (
-        <div className="border border-dashed border-[var(--editorial-border-strong)] p-8 text-center space-y-2">
+        <div className="rounded-2xl bg-[var(--editorial-bg)] border border-dashed border-[var(--editorial-border-strong)] p-8 text-center space-y-2">
           <Bell className="w-5 h-5 text-[var(--editorial-ink-subtle)] mx-auto" />
           <h2 className="font-swiss font-semibold text-base text-[var(--editorial-ink)]">
             All caught up
@@ -100,7 +100,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
           </p>
         </div>
       ) : (
-        <div className="border border-[var(--editorial-border)] divide-y divide-[var(--editorial-border)]">
+        <div className="bp-panel overflow-hidden divide-y divide-[var(--editorial-border)]">
           {notifications.map((item) => {
             const meta = getNotificationMeta(item.type);
             return (
@@ -114,7 +114,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
                     : 'border-l-transparent bg-[var(--editorial-bg)] hover:bg-[var(--editorial-surface)]/45'
                 }`}
               >
-                <div className="w-9 h-9 border border-[var(--editorial-border)] bg-[var(--editorial-bg)] flex items-center justify-center shrink-0 mt-0.5">
+                <div className="rounded-xl w-9 h-9 border border-[var(--editorial-border)] bg-[var(--editorial-bg)] flex items-center justify-center shrink-0 mt-0.5">
                   {meta.icon}
                 </div>
 
