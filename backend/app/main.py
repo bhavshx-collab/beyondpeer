@@ -26,6 +26,7 @@ from app.api.routes import admin as admin_router
 from app.api.routes import blocks as blocks_router
 from app.api.routes import connections as connections_router
 from app.api.routes import discover as discover_router
+from app.api.routes import plans as plans_router
 from app.api.routes import notifications as notifications_router
 from app.api.routes import reports as reports_router
 from app.api.routes import user_settings as user_settings_router
@@ -232,6 +233,7 @@ app.include_router(messaging_router.router, prefix="/api/v1")
 app.include_router(blocks_router.router, prefix="/api/v1")
 app.include_router(connections_router.router, prefix="/api/v1")
 app.include_router(discover_router.router, prefix="/api/v1")
+app.include_router(plans_router.router, prefix="/api/v1")
 app.include_router(notifications_router.router, prefix="/api/v1")
 app.include_router(reports_router.router, prefix="/api/v1")
 app.include_router(admin_router.router, prefix="/api/v1")

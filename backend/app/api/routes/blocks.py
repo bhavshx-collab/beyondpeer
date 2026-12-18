@@ -15,7 +15,7 @@ from typing import Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from redis.asyncio import Redis
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, get_db
@@ -23,6 +23,8 @@ from app.core.pubsub import publish_to_user
 from app.core.redis import get_redis
 from app.models.block import Block
 from app.models.connection import Connection
+from app.models.notification import Notification
+from app.models.plan import ChatPlan
 from app.models.conversation import Conversation
 from app.models.user import User
 from app.services.matching_service import format_peer_summary
@@ -73,6 +75,8 @@ async def block_user(
     if target is None or target.deleted_at is not None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
+    ids = [current_user.id, user_id]
+    db.execute(select(User.id).where(User.id.in_(ids)).order_by(User.id).with_for_update()).all()
     existing = db.execute(
         select(Block).where(and_(Block.blocker_id == current_user.id, Block.blocked_id == user_id))
     ).scalar_one_or_none()
@@ -94,6 +98,17 @@ async def block_user(
     removed_conn_ids = [c.id for c in conns]
     for c in conns:
         db.delete(c)
+
+    # Unblocking later must not reactivate a scheduled invitation.
+    db.execute(update(ChatPlan).where(
+        ChatPlan.sender_id.in_(ids), ChatPlan.recipient_id.in_(ids),
+        ChatPlan.status.in_(["pending", "accepted"]),
+    ).values(status="cancelled"))
+
+    db.execute(delete(Notification).where(
+        Notification.type == "chat_plan", Notification.user_id.in_(ids),
+        Notification.related_user_id.in_(ids),
+    ))
 
     # End any active conversation between the pair
     active_convs = db.execute(

@@ -23,6 +23,7 @@ from app.core.dependencies import get_current_user, get_db
 from app.core.redis import get_redis
 from app.models.match_request import MatchRequest
 from app.models.user import User
+from app.services.intent import Goal
 from app.services.matching_service import (
     accept_match,
     cancel_queue,
@@ -42,6 +43,7 @@ class JoinQueueRequest(BaseModel):
         pattern="^(random|interest)$",
     )
     topic: Optional[str] = Field(None, max_length=255)
+    goal: Goal | None = None
     audience: Optional[str] = Field(None, pattern="^(Students|Professionals|Anyone)$")
     language: Optional[str] = Field(None, max_length=32)
     interests: Optional[List[str]] = None
@@ -81,6 +83,7 @@ async def join_matching_queue(
         current_user.id,
         body.mode,
         topic=body.topic,
+        goal=body.goal,
         audience=body.audience,
         language=body.language,
         interests=body.interests,

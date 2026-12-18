@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  CalendarPlus,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -40,6 +41,7 @@ interface DiscoverPageProps {
   onAcceptConnection: (connectionId: string) => Promise<void> | void;
   onOpenChat: (peer: UserProfile) => Promise<void> | void;
   onOpenConnectLobby: () => void;
+  onPlan: (peerId: string) => void;
 }
 
 const PAGE_LIMIT = 12;
@@ -79,6 +81,7 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
   onAcceptConnection,
   onOpenChat,
   onOpenConnectLobby,
+  onPlan,
 }) => {
   const [sort, setSort] = useState<'directory' | 'recommended'>('recommended');
   const [searchInput, setSearchInput] = useState('');
@@ -723,6 +726,11 @@ export const DiscoverPage: React.FC<DiscoverPageProps> = ({
                       <ArrowRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
                     </button>
 
+                    {!currentUser.isMinor && (
+                      <button className="bp-link" onClick={() => onPlan(user.id)}>
+                        <CalendarPlus size={15} /> Plan a chat
+                      </button>
+                    )}
                     {renderConnectionAction(user)}
                   </div>
                 </article>
