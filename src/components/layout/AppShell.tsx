@@ -1,22 +1,24 @@
-import React, { useState } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
   Bell,
   Compass,
-  Home,
+  House,
   Menu,
-  MessageSquare,
+  MessagesSquare,
   Moon,
   Radio,
   Settings,
   ShieldCheck,
   Sun,
-  User,
-  Users,
+  UserRound,
+  UsersRound,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { StudableLogo } from '../brand/StudableLogo';
 import { Avatar } from '../ui/Avatar';
 import { useTheme } from '../../utils/theme';
+import type { UserProfile } from '../../types/domain';
 
 export type AppRoute =
   | 'dashboard'
@@ -32,272 +34,160 @@ export type AppRoute =
 interface AppShellProps {
   activeRoute: AppRoute;
   onNavigate: (route: AppRoute) => void;
-  currentUser: {
-    displayName?: string;
-    name?: string;
-    headline: string;
-    avatarUrl?: string;
-    role?: 'member' | 'user' | 'admin';
-  };
+  currentUser: UserProfile;
   unreadNotifications: number;
-  rightPanel?: React.ReactNode;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
-const primaryNav: { id: AppRoute; label: string; icon: React.ReactNode; liveDot?: boolean }[] = [
-  { id: 'dashboard', label: 'Home', icon: <Home className="w-4 h-4" /> },
-  { id: 'discover', label: 'Discover', icon: <Compass className="w-4 h-4" /> },
-  { id: 'connect', label: 'Connect Live', icon: <Radio className="w-4 h-4" />, liveDot: true },
-  { id: 'connections', label: 'Connections', icon: <Users className="w-4 h-4" /> },
-  { id: 'messages', label: 'Messages', icon: <MessageSquare className="w-4 h-4" /> },
-  { id: 'notifications', label: 'Notifications', icon: <Bell className="w-4 h-4" /> },
+const primary: [AppRoute, string, LucideIcon][] = [
+  ['dashboard', 'Home', House],
+  ['discover', 'Discover', Compass],
+  ['connect', 'Connect Live', Radio],
+  ['messages', 'Messages', MessagesSquare],
+  ['connections', 'Connections', UsersRound],
 ];
 
-const accountNav: { id: AppRoute; label: string; icon: React.ReactNode }[] = [
-  { id: 'profile', label: 'Your Profile', icon: <User className="w-4 h-4" /> },
-  { id: 'settings', label: 'Settings & Privacy', icon: <Settings className="w-4 h-4" /> },
-];
-
-export const AppShell: React.FC<AppShellProps> = ({
+export function AppShell({
   activeRoute,
   onNavigate,
   currentUser,
   unreadNotifications,
-  rightPanel,
   children,
-}) => {
-  const [mobileOpen, setMobileOpen] = useState(false);
+}: AppShellProps) {
+  const drawer = useRef<HTMLDialogElement>(null);
   const { theme, toggleTheme } = useTheme();
-
-  const userName = currentUser.displayName || currentUser.name || 'Member';
-
-  const renderNavButton = (item: {
-    id: AppRoute;
-    label: string;
-    icon: React.ReactNode;
-    liveDot?: boolean;
-  }) => {
-    const active = activeRoute === item.id;
+  const go = (route: AppRoute) => {
+    drawer.current?.close();
+    onNavigate(route);
+  };
+  const brand = (
+    <button className="flex" onClick={() => go('dashboard')}>
+      <StudableLogo size="md" />
+    </button>
+  );
+  const badge = unreadNotifications > 0 && (
+    <span className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white bg-[#3159e8]">
+      {unreadNotifications > 99 ? '99+' : unreadNotifications}
+    </span>
+  );
+  function item(id: AppRoute, label: string, Icon: LucideIcon) {
     return (
       <button
-        key={item.id}
-        type="button"
-        onClick={() => {
-          onNavigate(item.id);
-          setMobileOpen(false);
-        }}
-        aria-current={active ? 'page' : undefined}
-        className={`w-full flex items-center justify-between px-3 py-2.5 text-[13px] font-swiss cursor-pointer transition-colors border-l-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--editorial-cobalt)] ${
-          active
-            ? 'border-[var(--editorial-cobalt)] bg-[var(--editorial-surface)] text-[var(--editorial-ink)] font-semibold'
-            : 'border-transparent text-[var(--editorial-ink-muted)] hover:text-[var(--editorial-ink)] hover:bg-[var(--editorial-surface)]/55 font-medium'
-        }`}
+        key={id}
+        onClick={() => go(id)}
+        aria-current={id === activeRoute ? 'page' : undefined}
+        className="flex w-full gap-3 items-center text-sm font-medium px-3.5 py-3 text-[var(--text-secondary)] hover:bg-[var(--editorial-surface)] aria-[current=page]:bg-[var(--accent-soft)] aria-[current=page]:text-[var(--accent)] aria-[current=page]:font-semibold"
       >
-        <span className="flex items-center gap-3 min-w-0">
-          <span
-            className={
-              active ? 'text-[var(--editorial-cobalt)]' : 'text-[var(--editorial-ink-subtle)]'
-            }
-          >
-            {item.icon}
-          </span>
-          <span className="truncate">{item.label}</span>
-        </span>
-
-        {item.id === 'notifications' && unreadNotifications > 0 && (
-          <span className="px-1.5 py-0.5 text-[11px] font-swiss font-semibold bg-[var(--editorial-cobalt)] text-white tabular-nums">
-            {unreadNotifications > 99 ? '99+' : unreadNotifications}
-          </span>
-        )}
-
-        {item.liveDot && item.id !== activeRoute && (
-          <span
-            className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"
-            aria-hidden="true"
-          />
-        )}
+        <Icon size={19} />
+        {label}
+        {id === 'notifications' && badge}
       </button>
     );
-  };
+  }
 
-  const sidebarContent = (
-    <div className="flex flex-col h-full bg-[var(--editorial-bg)] border-r border-[var(--editorial-border)] px-4 py-5 font-inter">
-      {/* Editorial Brand Header */}
-      <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--editorial-border)]">
+  const rail = (
+    <div className="flex flex-col h-full p-4 pt-6 bg-[var(--editorial-bg)]">
+      <div className="flex items-center justify-between pl-2 mb-9">
+        {brand}
         <button
-          type="button"
-          onClick={() => {
-            onNavigate('dashboard');
-            setMobileOpen(false);
-          }}
-          className="text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--editorial-cobalt)]"
+          className="lg:hidden grid place-items-center size-10"
+          onClick={() => drawer.current?.close()}
+          aria-label="Close menu"
         >
-          <StudableLogo size="md" />
-        </button>
-
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          title={theme === 'dark' ? 'Switch to paper light mode' : 'Switch to dark mode'}
-          className="w-8 h-8 inline-flex items-center justify-center border border-[var(--editorial-border)] hover:border-[var(--editorial-border-strong)] text-[var(--editorial-ink-muted)] hover:text-[var(--editorial-ink)] cursor-pointer"
-        >
-          {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+          <X size={18} />
         </button>
       </div>
-
-      {/* Navigation Sections */}
-      <nav aria-label="Primary" className="flex-1 space-y-6 overflow-y-auto">
-        <div className="space-y-1">
-          <div className="px-3 pb-1.5 text-[10px] font-swiss font-semibold uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
-            Conversations
-          </div>
-          {primaryNav.map(renderNavButton)}
-        </div>
-
-        <div className="space-y-1 pt-4 border-t border-[var(--editorial-border)]">
-          <div className="px-3 pb-1.5 text-[10px] font-swiss font-semibold uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
-            Personal
-          </div>
-          {accountNav.map(renderNavButton)}
-          {currentUser.role === 'admin' &&
-            renderNavButton({
-              id: 'admin',
-              label: 'Safety Desk',
-              icon: <ShieldCheck className="w-4 h-4" />,
-            })}
-        </div>
+      <nav className="space-y-1 overflow-y-auto flex-1" aria-label="Main">
+        {primary.map((args) => item(...args))}
+        {item('notifications', 'Notifications', Bell)}
+        <div className="border-t border-[var(--border-subtle)] mt-6 pt-6" />
+        {item('profile', 'My profile', UserRound)}
+        {item('settings', 'Settings', Settings)}
+        {currentUser.role === 'admin' && item('admin', 'Safety desk', ShieldCheck)}
       </nav>
-
-      {/* Account Controls Footer */}
-      <div className="pt-4 mt-3 border-t border-[var(--editorial-border)] flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            onNavigate('profile');
-            setMobileOpen(false);
-          }}
-          className="flex-1 min-w-0 flex items-center gap-2.5 p-1.5 hover:bg-[var(--editorial-surface)] text-left cursor-pointer transition-colors"
-        >
-          <Avatar name={userName} src={currentUser.avatarUrl} size="sm" online />
-          <div className="min-w-0 flex-1">
-            <p className="font-swiss text-xs font-semibold text-[var(--editorial-ink)] truncate">
-              {userName}
-            </p>
-            <p className="text-[11px] text-[var(--editorial-ink-subtle)] truncate">
-              {currentUser.headline || 'BeyondPeer Member'}
-            </p>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            onNavigate('settings');
-            setMobileOpen(false);
-          }}
-          aria-label="Open account settings"
-          title="Settings & Privacy"
-          className="w-8 h-8 inline-flex items-center justify-center border border-[var(--editorial-border)] hover:border-[var(--editorial-border-strong)] text-[var(--editorial-ink-muted)] hover:text-[var(--editorial-ink)] cursor-pointer shrink-0"
-        >
-          <Settings className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      <button
+        onClick={toggleTheme}
+        className="flex gap-3 items-center p-3 text-[var(--text-secondary)] hover:bg-[var(--editorial-surface)] text-sm"
+      >
+        {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+      </button>
+      <button
+        onClick={() => go('profile')}
+        className="flex items-center gap-3 text-left mt-3 p-3 bg-[var(--editorial-surface)]"
+      >
+        <Avatar name={currentUser.displayName} src={currentUser.avatarUrl} size="sm" />
+        <span className="min-w-0">
+          <strong className="block truncate text-sm">{currentUser.displayName}</strong>
+          <span className="block text-xs truncate text-[var(--text-secondary)]">
+            {currentUser.category}
+          </span>
+        </span>
+      </button>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[var(--editorial-bg)] text-[var(--editorial-ink)] font-inter flex flex-col lg:flex-row">
-      {/* Mobile Editorial Header */}
-      <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 h-14 bg-[var(--editorial-bg)]/95 backdrop-blur-sm border-b border-[var(--editorial-border)]">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation menu"
-            className="w-9 h-9 -ml-1 inline-flex items-center justify-center border border-[var(--editorial-border)] text-[var(--editorial-ink)] cursor-pointer"
-          >
-            <Menu className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('dashboard')}
-            className="cursor-pointer"
-          >
-            <StudableLogo size="sm" />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {activeRoute !== 'connect' && (
-            <button
-              type="button"
-              onClick={() => onNavigate('connect')}
-              className="px-2.5 h-8 bg-[var(--editorial-cobalt)] text-white font-swiss text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Radio className="w-3 h-3" />
-              Connect
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            className="w-8 h-8 inline-flex items-center justify-center border border-[var(--editorial-border)] text-[var(--editorial-ink-muted)] cursor-pointer"
-          >
-            {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('notifications')}
-            aria-label="Notifications"
-            className="relative w-8 h-8 inline-flex items-center justify-center border border-[var(--editorial-border)] text-[var(--editorial-ink-muted)] cursor-pointer"
-          >
-            <Bell className="w-3.5 h-3.5" />
-            {unreadNotifications > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-[var(--editorial-cobalt)] text-white font-swiss text-[10px] font-semibold flex items-center justify-center tabular-nums">
-                {unreadNotifications > 9 ? '9+' : unreadNotifications}
-              </span>
-            )}
-          </button>
-        </div>
+    <div className="min-h-dvh">
+      <header className="lg:hidden sticky top-0 z-30 h-15 flex items-center justify-between px-3 border-b border-[var(--border-subtle)] bg-[var(--editorial-bg)]">
+        <button
+          className="size-11 grid place-items-center"
+          onClick={() => drawer.current?.showModal()}
+          aria-label="Open menu"
+        >
+          <Menu size={21} />
+        </button>
+        {brand}
+        <button
+          className="relative size-11 grid place-items-center"
+          onClick={() => go('notifications')}
+          aria-label="Notifications"
+        >
+          <Bell size={20} />
+          <span className="absolute right-0 -top-1">{badge}</span>
+        </button>
       </header>
-
-      {/* Mobile Navigation Drawer */}
-      {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="w-72 h-full relative bg-[var(--editorial-bg)]">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              aria-label="Close navigation menu"
-              className="absolute top-4 right-14 z-10 w-8 h-8 inline-flex items-center justify-center border border-[var(--editorial-border)] text-[var(--editorial-ink)] bg-[var(--editorial-bg)] cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            {sidebarContent}
-          </div>
-          <div
-            className="flex-1 bg-black/45 dark:bg-black/70"
-            onClick={() => setMobileOpen(false)}
-          />
-        </div>
-      )}
-
-      {/* Desktop Fixed Editorial Rail */}
-      <aside className="hidden lg:block lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-20">
-        {sidebarContent}
+      <dialog
+        ref={drawer}
+        className="fixed m-0 w-72 max-w-[88vw] h-dvh max-h-dvh backdrop:bg-black/40 text-[var(--text-primary)]"
+        aria-label="Navigation"
+        onClick={(e) => {
+          if (e.target === drawer.current) drawer.current.close();
+        }}
+      >
+        {rail}
+      </dialog>
+      <aside className="hidden lg:block w-60 fixed inset-y-0 left-0 border-r border-[var(--border-subtle)]">
+        {rail}
       </aside>
-
-      {/* Main Content Container */}
-      <div className="flex-1 lg:pl-64 flex justify-center min-w-0">
-        <div className="w-full max-w-[1260px] px-4 sm:px-6 lg:px-10 py-6 lg:py-9 flex flex-col xl:flex-row gap-10 min-w-0">
-          <main className="flex-1 min-w-0">{children}</main>
-          {rightPanel && (
-            <aside className="w-full xl:w-76 shrink-0 space-y-6">{rightPanel}</aside>
-          )}
-        </div>
+      <div className="lg:pl-60">
+        <main
+          className={
+            'mx-auto w-full max-w-[1250px] lg:px-9 lg:py-9 ' +
+            (activeRoute === 'messages' ? '' : 'px-4 sm:px-7 pt-6 pb-28')
+          }
+        >
+          {children}
+        </main>
       </div>
+      {activeRoute !== 'messages' && (
+        <nav
+          aria-label="Quick navigation"
+          className="fixed lg:hidden bottom-0 inset-x-0 z-20 border-t border-[var(--border-subtle)] bg-[var(--editorial-bg)] grid grid-cols-5 pb-[env(safe-area-inset-bottom)]"
+        >
+          {primary.map(([id, label, Icon]) => (
+            <button
+              key={id}
+              onClick={() => go(id)}
+              aria-current={id === activeRoute ? 'page' : undefined}
+              className="flex flex-col gap-1 items-center justify-center h-16 font-medium text-[10px] text-[var(--text-secondary)] aria-[current=page]:text-[var(--accent)]"
+            >
+              <Icon size={21} />
+              {id === 'connect' ? 'Live' : id === 'connections' ? 'Network' : label}
+            </button>
+          ))}
+        </nav>
+      )}
     </div>
   );
-};
+}

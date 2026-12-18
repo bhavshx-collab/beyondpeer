@@ -258,7 +258,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   return (
     <div className="max-w-4xl space-y-8 font-inter">
       {/* Editorial Header */}
-      <header className="border-b border-[var(--editorial-border)] pb-7 flex flex-col md:flex-row md:items-start justify-between gap-6">
+      <header className="bp-panel p-5 sm:p-7 flex flex-col md:flex-row md:items-start justify-between gap-6">
         <div className="flex items-start gap-5 min-w-0">
           <Avatar
             name={profile.displayName}
@@ -617,7 +617,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         /* Editorial Two-Column Read Layout */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Main Column */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 bp-panel p-5 sm:p-7 space-y-6 min-w-0 [overflow-wrap:anywhere]">
             <section className="space-y-2.5 border-b border-[var(--editorial-border)] pb-6">
               <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
                 About
@@ -634,7 +634,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
                 Background &amp; Focus
               </p>
-              <div className="border border-[var(--editorial-border)] bg-[var(--editorial-surface)] p-5 space-y-1.5">
+              <div className="rounded-xl bg-[var(--editorial-surface)] p-5 space-y-1.5">
                 <p className="font-swiss font-semibold text-sm text-[var(--editorial-ink)]">
                   {profile.category}
                 </p>
@@ -646,7 +646,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
 
           {/* Metadata Column */}
-          <aside className="lg:col-span-5 border border-[var(--editorial-border)] bg-[var(--editorial-surface)] divide-y divide-[var(--editorial-border)]">
+          <aside className="lg:col-span-5 bp-panel divide-y divide-[var(--editorial-border)]">
             <div className="p-5 space-y-3">
               <h2 className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
                 Interests
@@ -656,7 +656,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   {profile.interests.map((interest) => (
                     <span
                       key={interest}
-                      className="px-2.5 py-1 border border-[var(--editorial-border)] bg-[var(--editorial-bg)] text-xs font-swiss text-[var(--editorial-ink)]"
+                      className="rounded-full px-3 py-1.5 bg-[var(--accent-soft)] text-xs font-swiss text-[var(--editorial-ink)]"
                     >
                       {interest}
                     </span>
@@ -676,7 +676,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   {profile.skills.map((skill) => (
                     <span
                       key={skill}
-                      className="px-2.5 py-1 border border-[var(--editorial-border)] bg-[var(--editorial-bg)] text-xs font-swiss text-[var(--editorial-ink-muted)]"
+                      className="rounded-full px-3 py-1.5 bg-[var(--accent-soft)] text-xs font-swiss text-[var(--editorial-ink-muted)]"
                     >
                       {skill}
                     </span>

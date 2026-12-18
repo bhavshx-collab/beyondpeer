@@ -432,15 +432,21 @@ class TestPasswordReset:
         )
         assert resp.status_code == 200
 
-    def test_reset_password_flow(self, client, db):
-        """Full reset flow: request token via forgot-password, reset password."""
+    def test_reset_password_flow(self, client, db, monkeypatch):
+        """Exercise reset using the emailed token even with dev_token disabled."""
+        from unittest.mock import AsyncMock
+
+        mailer = AsyncMock()
+        monkeypatch.setattr("app.api.routes.auth.send_password_reset_email", mailer)
         a = _make_user(db)
         resp = client.post(
             "/api/v1/auth/forgot-password",
             json={"email": a.email},
         )
         assert resp.status_code == 200
-        token = resp.json().get("dev_token")
+        mailer.assert_awaited_once()
+        recipient, token = mailer.await_args.args
+        assert recipient == a.email
         assert token is not None
 
         resp2 = client.post(

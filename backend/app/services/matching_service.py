@@ -19,6 +19,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
+from dataclasses import dataclass
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -34,7 +36,7 @@ from app.core.pubsub import publish_to_user
 from app.models.block import Block
 from app.models.conversation import Conversation
 from app.models.match_request import MatchRequest
-from app.models.user import User, UserInterest, UserLanguage
+from app.models.user import User, UserInterest
 from app.services.presence_service import (
     PresenceStatus,
     get_presence,
@@ -139,40 +141,61 @@ def format_peer_summary(user: User) -> dict[str, Any]:
     }
 
 
-def compute_interest_score(user1: User, user2: User) -> float:
-    """
-    Deterministic scoring algorithm for interest-based matching.
+@dataclass(frozen=True)
+class SearchPreferences:
+    audience: str
+    language: str
+    interests: frozenset[str]
+    topic: str
+    conversation_mode: str
 
-    Weights:
-      - Shared interests: 3.0 points each
-      - Common languages: 2.0 points each
-      - Preferred audience match: 2.0 points
-      - Category alignment: 1.0 point
-    Returns a normalized float in [0.0, 100.0].
-    """
-    u1_interests = {i.interest.lower() for i in user1.interests} if user1.interests else set()
-    u2_interests = {i.interest.lower() for i in user2.interests} if user2.interests else set()
-    shared_interests = len(u1_interests & u2_interests)
+    @classmethod
+    def resolve(cls, user: User, request: dict[str, str]) -> SearchPreferences:
+        # Older queue entries have no overrides. An explicit [] means no tags.
+        tags = json.loads(request["interests"]) if request.get("interests") else None
+        if tags is None:
+            tags = [item.interest for item in user.interests]
+        return cls(
+            audience=request.get("audience") or user.preferred_audience or "Anyone",
+            language=(request.get("language") or user.preferred_language or "").casefold(),
+            interests=frozenset(tag.strip().casefold() for tag in tags),
+            topic=" ".join(request.get("topic", "").casefold().split()),
+            conversation_mode=request.get("conversation_mode") or "text_chat",
+        )
 
-    u1_langs = {l.language.lower() for l in user1.languages} if user1.languages else set()
-    u2_langs = {l.language.lower() for l in user2.languages} if user2.languages else set()
-    if user1.preferred_language:
-        u1_langs.add(user1.preferred_language.lower())
-    if user2.preferred_language:
-        u2_langs.add(user2.preferred_language.lower())
-    common_langs = len(u1_langs & u2_langs)
 
-    audience_match = 0
-    if user1.preferred_audience in ("Anyone", user2.category):
-        audience_match += 1
-    if user2.preferred_audience in ("Anyone", user1.category):
-        audience_match += 1
+def _topic_overlap(first: str, second: str) -> float:
+    if not first or not second:
+        return 0.0
+    if first == second:
+        return 1.0
+    stop = {"a", "an", "and", "are", "can", "do", "for", "how", "in", "is", "my",
+            "of", "on", "the", "to", "what", "with", "you", "your"}
 
-    category_bonus = 1 if user1.category == user2.category else 0
+    def words(topic: str) -> set[str]:
+        return set(re.findall(r"[\w+#]+", topic)) - stop
 
-    raw_score = (shared_interests * 3.0) + (common_langs * 2.0) + (audience_match * 1.5) + category_bonus
-    # Normalize to 0-100 range with soft ceiling
-    score = min(100.0, max(10.0, (raw_score / 15.0) * 100.0))
+    left, right = words(first), words(second)
+    return len(left & right) / max(1, len(left | right))
+
+
+def compute_interest_score(
+    user1: User, user2: User,
+    first: SearchPreferences | None = None, second: SearchPreferences | None = None,
+) -> float:
+    """Rank eligible pairs. Reserve room for a shared topic even for similar profiles."""
+    first = first or SearchPreferences.resolve(user1, {})
+    second = second or SearchPreferences.resolve(user2, {})
+    shared = len(first.interests & second.interests)
+    langs1 = {item.language.casefold() for item in user1.languages} | {first.language}
+    langs2 = {item.language.casefold() for item in user2.languages} | {second.language}
+    common_language = bool((langs1 & langs2) - {""})
+    skills1 = {item.skill.strip().casefold() for item in user1.skills}
+    skills2 = {item.skill.strip().casefold() for item in user2.skills}
+    complementary = bool((skills1 & second.interests) or (skills2 & first.interests))
+    score = (10 + min(36, shared * 18) + 12 * common_language
+             + 8 * complementary + 4 * (user1.category == user2.category)
+             + 30 * _topic_overlap(first.topic, second.topic))
     return round(score, 1)
 
 
@@ -183,7 +206,10 @@ AUDIENCE_MAP: dict[str, set[str]] = {
 }
 
 
-def is_eligible_pair(db: Session, user1: User, user2: User, mode: str) -> bool:
+def is_eligible_pair(db: Session, user1: User, user2: User, mode: str,
+                     first: SearchPreferences | None = None,
+                     second: SearchPreferences | None = None, *,
+                     blocks: set[tuple[str, str]] | None = None) -> bool:
     """Check blocking, suspension, discovery permissions, and audience constraints."""
     if user1.id == user2.id:
         return False
@@ -201,15 +227,19 @@ def is_eligible_pair(db: Session, user1: User, user2: User, mode: str) -> bool:
             return False
 
     # Check audience filter (Students, Professionals, Anyone)
-    allowed_for_u1 = AUDIENCE_MAP.get(user1.preferred_audience, {user1.preferred_audience})
+    audience1 = first.audience if first else user1.preferred_audience
+    allowed_for_u1 = AUDIENCE_MAP.get(audience1, {audience1})
     if user2.category not in allowed_for_u1:
         return False
 
-    allowed_for_u2 = AUDIENCE_MAP.get(user2.preferred_audience, {user2.preferred_audience})
+    audience2 = second.audience if second else user2.preferred_audience
+    allowed_for_u2 = AUDIENCE_MAP.get(audience2, {audience2})
     if user1.category not in allowed_for_u2:
         return False
 
     # Check mutual block records
+    if blocks is not None:
+        return (user1.id, user2.id) not in blocks and (user2.id, user1.id) not in blocks
     block = db.execute(
         select(Block).where(
             or_(
@@ -238,11 +268,12 @@ async def join_queue(
     interests: Optional[list[str]] = None,
     conversation_mode: Optional[str] = None,
     confirm_adult: bool = False,
+    save_preferences: bool = True,
 ) -> tuple[bool, str, dict[str, Any]]:
     """
     Join matching queue in 'random' or 'interest' mode.
 
-    Optionally updates user's matching filters (audience, language, interests)
+    Stores temporary matching filters in the expiring Redis request
     so lobby selections take effect immediately in matching eligibility & scoring.
     Sets presence to MATCHING, persists MatchRequest in PostgreSQL,
     and adds user_id to the Redis sorted set.
@@ -281,17 +312,10 @@ async def join_queue(
             else:
                 return False, "Adult (18+) verification and safety consent are required for audio and video calls.", {}
 
-    # Sync lobby preferences to user profile before queueing
-    if audience in ("Students", "Professionals", "Anyone"):
-        user.preferred_audience = audience
-    if language and language.strip():
-        user.preferred_language = language.strip()[:32]
-    if interests is not None:
-        cleaned = list(dict.fromkeys(i.strip()[:64] for i in interests if i.strip()))[:15]
-        user.interests.clear()
-        db.flush()
-        for tag in cleaned:
-            user.interests.append(UserInterest(user_id=user.id, interest=tag))
+    # Normalize once for the queue and optional profile update.
+    tags = None if interests is None else list(dict.fromkeys(
+        i.strip()[:64] for i in interests if i.strip()
+    ))[:15]
 
     # Check if already reserved or in match
     reserved = await redis.get(_reserved_key(user_id))
@@ -301,6 +325,17 @@ async def join_queue(
     current_req = _decode_redis_hash(await redis.hgetall(_user_req_key(user_id)))
     if current_req and current_req.get("status") == "QUEUED":
         return False, "User is already queued for matching.", {}
+
+    # Older API clients persist lobby changes. The web lobby opts out by default.
+    if save_preferences:
+        if audience in AUDIENCE_MAP:
+            user.preferred_audience = audience
+        if language and language.strip():
+            user.preferred_language = language.strip()[:32]
+        if tags is not None:
+            user.interests.clear()
+            db.flush()
+            user.interests.extend(UserInterest(user_id=user.id, interest=tag) for tag in tags)
 
     # Clear any stale completed/outcome notification when re-queuing
     await redis.delete(_completed_key(user_id))
@@ -313,19 +348,24 @@ async def join_queue(
     queue_key = QUEUE_RANDOM if mode == "random" else QUEUE_INTEREST
 
     # Atomically add to Redis queue
-    await redis.zadd(queue_key, {user_id: now_ts})
-    await redis.hset(
+    pipe = redis.pipeline(transaction=True)
+    pipe.zadd(queue_key, {user_id: now_ts})
+    pipe.hset(
         _user_req_key(user_id),
         mapping={
             "mode": mode,
             "status": "QUEUED",
             "joined_at": str(now_ts),
             "match_id": "",
+            "audience": audience if audience in AUDIENCE_MAP else "",
+            "language": (language or "").strip()[:32],
+            "interests": json.dumps(tags),
             "topic": (topic or "").strip()[:255],
             "conversation_mode": conv_mode,
         },
     )
-    await redis.expire(_user_req_key(user_id), QUEUE_TTL_SECONDS)
+    pipe.expire(_user_req_key(user_id), QUEUE_TTL_SECONDS)
+    await pipe.execute()
 
     # Persist in DB
     match_req = MatchRequest(

@@ -100,7 +100,7 @@ export const ConnectionsPage: React.FC<ConnectionsPageProps> = ({
               <p className="font-swiss font-semibold text-sm text-[var(--editorial-ink)] group-hover:text-[var(--editorial-cobalt)] truncate">
                 {conn.user.displayName}
               </p>
-              <span className="px-2 py-0.5 text-[11px] font-swiss border border-[var(--editorial-border)] bg-[var(--editorial-surface)] text-[var(--editorial-ink-muted)]">
+              <span className="rounded-full px-2 py-0.5 text-[11px] font-swiss border border-[var(--editorial-border)] bg-[var(--editorial-surface)] text-[var(--editorial-ink-muted)]">
                 {conn.user.category}
               </span>
             </div>
@@ -193,11 +193,11 @@ export const ConnectionsPage: React.FC<ConnectionsPageProps> = ({
             Connections
           </h1>
           <p className="text-sm text-[var(--editorial-ink-muted)]">
-            People you have stayed in touch with and pending invitations.
+            Manage your network and invitations.
           </p>
         </div>
 
-        <div className="inline-flex border border-[var(--editorial-border)] bg-[var(--editorial-surface)] self-start sm:self-auto">
+        <div className="inline-flex flex-wrap rounded-xl p-1 border border-[var(--editorial-border)] bg-[var(--editorial-surface)] self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setTab('accepted')}
@@ -227,7 +227,7 @@ export const ConnectionsPage: React.FC<ConnectionsPageProps> = ({
       </header>
 
       {connections.length > 0 && (
-        <div className="relative border border-[var(--editorial-border)] bg-[var(--editorial-bg)] focus-within:border-[var(--editorial-cobalt)]">
+        <div className="relative rounded-xl border border-[var(--editorial-border)] bg-[var(--editorial-bg)] focus-within:border-[var(--editorial-cobalt)]">
           <Search
             className="w-4 h-4 text-[var(--editorial-ink-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
@@ -254,7 +254,7 @@ export const ConnectionsPage: React.FC<ConnectionsPageProps> = ({
 
       {tab === 'accepted' ? (
         filteredAccepted.length === 0 ? (
-          <div className="border border-dashed border-[var(--editorial-border-strong)] p-8 text-center space-y-3">
+          <div className="rounded-2xl bg-[var(--editorial-bg)] border border-dashed border-[var(--editorial-border-strong)] p-8 text-center space-y-3">
             <h2 className="font-swiss font-semibold text-base text-[var(--editorial-ink)]">
               {normalizedQuery ? 'No matching connections' : 'No accepted connections yet'}
             </h2>
@@ -275,12 +275,12 @@ export const ConnectionsPage: React.FC<ConnectionsPageProps> = ({
             )}
           </div>
         ) : (
-          <div className="border border-[var(--editorial-border)] divide-y divide-[var(--editorial-border)]">
+          <div className="bp-panel overflow-hidden divide-y divide-[var(--editorial-border)]">
             {filteredAccepted.map(renderPersonRow)}
           </div>
         )
       ) : filteredIncoming.length === 0 && filteredOutgoing.length === 0 ? (
-        <div className="border border-dashed border-[var(--editorial-border-strong)] p-8 text-center space-y-2">
+        <div className="rounded-2xl bg-[var(--editorial-bg)] border border-dashed border-[var(--editorial-border-strong)] p-8 text-center space-y-2">
           <h2 className="font-swiss font-semibold text-base text-[var(--editorial-ink)]">
             {normalizedQuery ? 'No matching requests' : 'No pending invitations'}
           </h2>
@@ -295,7 +295,7 @@ export const ConnectionsPage: React.FC<ConnectionsPageProps> = ({
               <h2 className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-cobalt)]">
                 Incoming Requests ({filteredIncoming.length})
               </h2>
-              <div className="border border-[var(--editorial-border)] divide-y divide-[var(--editorial-border)]">
+              <div className="bp-panel overflow-hidden divide-y divide-[var(--editorial-border)]">
                 {filteredIncoming.map(renderPersonRow)}
               </div>
             </section>
@@ -306,7 +306,7 @@ export const ConnectionsPage: React.FC<ConnectionsPageProps> = ({
               <h2 className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
                 Sent Requests ({filteredOutgoing.length})
               </h2>
-              <div className="border border-[var(--editorial-border)] divide-y divide-[var(--editorial-border)]">
+              <div className="bp-panel overflow-hidden divide-y divide-[var(--editorial-border)]">
                 {filteredOutgoing.map(renderPersonRow)}
               </div>
             </section>

@@ -45,6 +45,7 @@ class JoinQueueRequest(BaseModel):
     audience: Optional[str] = Field(None, pattern="^(Students|Professionals|Anyone)$")
     language: Optional[str] = Field(None, max_length=32)
     interests: Optional[List[str]] = None
+    save_preferences: bool = Field(True, description="Also update saved profile filters")
     conversation_mode: Optional[str] = Field(
         None,
         description=(
@@ -83,6 +84,7 @@ async def join_matching_queue(
         audience=body.audience,
         language=body.language,
         interests=body.interests,
+        save_preferences=body.save_preferences,
         conversation_mode=body.conversation_mode,
         confirm_adult=body.confirm_adult,
     )

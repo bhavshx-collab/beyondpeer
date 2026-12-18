@@ -426,3 +426,49 @@ def test_matching_rest_endpoints(client: TestClient, db: Session):
     assert res_hist.status_code == 200
     assert "items" in res_hist.json()
     assert res_hist.json()["count"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_search_overrides_are_temporary_and_rank_topic(fake_redis, db):
+    users = [make_user(db, f"temp{i}", f"temp{i}@studable.test", interests=["Design"],
+                       audience="Professionals") for i in range(3)]
+    for user, topic in zip(users, ["AI projects", "Budgeting", " AI  PROJECTS "]):
+        ok, error, _ = await join_queue(
+            fake_redis, db, user.id, "interest", topic=topic,
+            interests=["Programming"], language="Hindi", audience="Students", save_preferences=False,
+        )
+        assert ok, error
+        db.refresh(user)
+        assert [i.interest for i in user.interests] == ["Design"]
+        assert user.preferred_audience == "Professionals"
+        assert user.preferred_language == "English"
+
+    assert await run_matching_cycle(fake_redis, db) == 1
+    status = await get_match_status(fake_redis, db, users[0].id)
+    assert status["peer"]["id"] == users[2].id
+    assert status["peer"]["interests"] == ["Design"]
+
+
+@pytest.mark.asyncio
+async def test_one_sided_audience_preference_prevents_random_pair(fake_redis, db):
+    a = make_user(db, "filtera", "filtera@studable.test")
+    b = make_user(db, "filterb", "filterb@studable.test")
+    await join_queue(fake_redis, db, a.id, "random", audience="Professionals")
+    await join_queue(fake_redis, db, b.id, "random")
+    assert await run_matching_cycle(fake_redis, db) == 0
+
+
+@pytest.mark.asyncio
+async def test_interest_worker_honors_blocks_and_expires_stale_queue_ids(fake_redis, db):
+    from app.models.block import Block
+    from app.services.matching_service import QUEUE_INTEREST
+
+    first = make_user(db, "blockedone", "blockedone@studable.test")
+    second = make_user(db, "blockedtwo", "blockedtwo@studable.test")
+    db.add(Block(blocker_id=second.id, blocked_id=first.id))
+    db.commit()
+    await join_queue(fake_redis, db, first.id, "interest", topic="Design")
+    await join_queue(fake_redis, db, second.id, "interest", topic="Design")
+    await fake_redis.zadd(QUEUE_INTEREST, {"expired": 1})
+    assert await run_matching_cycle(fake_redis, db) == 0
+    assert await fake_redis.zcard(QUEUE_INTEREST) == 2

@@ -96,6 +96,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
   defaultInterests = [],
   webrtcConfig,
   webrtcConfigLoading,
+  isAdultVerified = false,
   isMinor = false,
   inActiveSession = false,
   autoSearchRequest,
@@ -113,7 +114,11 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
   const [selectedInterests, setSelectedInterests] = useState<InterestTag[]>(defaultInterests);
   const [relayOnly, setRelayOnly] = useState(Boolean(webrtcConfig?.turn_force_relay));
 
-  const [mediaReady, setMediaReady] = useState(true);
+  const [mediaReady, setMediaReady] = useState(false);
+  const [adultConsent, setAdultConsent] = useState(false);
+  const [syncNotice, setSyncNotice] = useState('');
+  const syncVersion = useRef(0);
+  const lastApplied = useRef(0);
   const [lifecycle, setLifecycle] = useState<MatchLifecycleState>('idle');
   const [proposal, setProposal] = useState<MatchProposal | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -146,6 +151,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
   const enteredMatchRef = useRef<string | null>(null);
   const inActiveSessionRef = useRef<boolean>(inActiveSession);
   inActiveSessionRef.current = inActiveSession;
+  const pendingPreview = useRef<AutoSearchRequest | null>(null);
   const handledAutoSearchNonceRef = useRef<number | null>(null);
   const proposalRef = useRef<MatchProposal | null>(null);
   proposalRef.current = proposal;
@@ -167,11 +173,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
     }
   }, [defaultTopic]);
 
-  useEffect(() => {
-    if (conversationMode === 'text_chat') {
-      setMediaReady(true);
-    }
-  }, [conversationMode]);
+
 
   const handleSessionEntered = useCallback(
     (rawEvent: any) => {
@@ -262,7 +264,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
           mode: (status.mode || 'random') as MatchingMode,
           conversationMode: (status.conversation_mode ||
             prefsRef.current.conversationMode) as ConversationMode,
-          expiresAtIso: status.expires_at || new Date(Date.now() + 25000).toISOString(),
+          expiresAtIso: status.expires_at || new Date(Date.now() + 30000).toISOString(),
           selfAccepted: Boolean(status.self_accepted),
           peerAccepted: Boolean(status.peer_accepted),
           score: status.score,
@@ -276,8 +278,18 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
   );
 
   const syncFromServer = useCallback(async () => {
+    const version = ++syncVersion.current;
     const status = await getMatchStatus();
+    // Ignore old poll responses arriving after a newer response or live event.
+    if (version <= lastApplied.current) return;
+    if (!status) {
+      setSyncNotice('Could not refresh your match. Check your connection and retry.');
+      return;
+    }
+    lastApplied.current = version;
+    setSyncNotice('');
     applyServerStatus(status);
+    return status;
   }, [applyServerStatus]);
 
   const handleSessionEnteredRef = useRef(handleSessionEntered);
@@ -297,7 +309,11 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
       }
     });
     const unsubEvt = matchingWs.onEvent((event: any) => {
-      if (!event?.type) return;
+      if (!event?.type || inActiveSessionRef.current) return;
+      if (event.match_id && proposalRef.current && event.match_id !== proposalRef.current.matchId
+          && event.type !== 'match_found') return;
+      lastApplied.current = ++syncVersion.current;
+      setSyncNotice('');
 
       if (event.type === 'matching_status') {
         applyServerStatusRef.current(event.data);
@@ -312,7 +328,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
           mode: (event.mode || 'random') as MatchingMode,
           conversationMode: (event.conversation_mode ||
             prefsRef.current.conversationMode) as ConversationMode,
-          expiresAtIso: event.expires_at || new Date(Date.now() + 25000).toISOString(),
+          expiresAtIso: event.expires_at || new Date(Date.now() + 30000).toISOString(),
           selfAccepted: false,
           peerAccepted: false,
           score: event.score,
@@ -343,6 +359,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
     });
 
     return () => {
+      lastApplied.current = ++syncVersion.current;
       unsubConn();
       unsubEvt();
     };
@@ -355,12 +372,12 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
       matchingWs.reconnectNow();
       void syncFromServer();
     };
-    window.addEventListener('visibilitychange', handleResume);
+    document.addEventListener('visibilitychange', handleResume);
     window.addEventListener('pageshow', handleResume);
     window.addEventListener('focus', handleResume);
     window.addEventListener('online', handleResume);
     return () => {
-      window.removeEventListener('visibilitychange', handleResume);
+      document.removeEventListener('visibilitychange', handleResume);
       window.removeEventListener('pageshow', handleResume);
       window.removeEventListener('focus', handleResume);
       window.removeEventListener('online', handleResume);
@@ -419,6 +436,10 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
         setLifecycle('error');
         return;
       }
+      if (prefs.conversationMode !== 'text_chat' && !isAdultVerified && !adultConsent) {
+        setSyncNotice('Confirm that you are 18 or older before starting a call.');
+        return;
+      }
       if (prefs.conversationMode !== 'text_chat' && !avEnabled) {
         setErrorMsg('Audio and video calling are currently disabled by server configuration.');
         setLifecycle('error');
@@ -436,9 +457,9 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
           language: prefs.language,
           interests: prefs.matchingMode === 'interest' ? prefs.interests : undefined,
           conversationMode: prefs.conversationMode,
-          confirmAdult: true,
+          confirmAdult: prefs.conversationMode !== 'text_chat' && adultConsent,
         });
-        setLifecycle('queuing');
+        if (!proposalRef.current && !enteredConvRef.current) setLifecycle('queuing');
         void syncFromServer();
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : 'Unable to join matching queue.');
@@ -447,7 +468,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
         setSubmitting(false);
       }
     },
-    [avEnabled, isMinor, syncFromServer]
+    [adultConsent, avEnabled, isMinor, isAdultVerified, syncFromServer]
   );
 
   // Auto-search trigger from "Next Person"
@@ -466,13 +487,27 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
       setRelayOnly(autoSearchRequest.relayOnly);
     }
 
-    if (autoSearchRequest.conversationMode === 'text_chat' || mediaReady) {
+    if (autoSearchRequest.conversationMode === 'text_chat') {
       void startSearchWithPrefs(autoSearchRequest);
+    } else if (isAdultVerified || adultConsent) {
+      pendingPreview.current = autoSearchRequest;
     }
-  }, [autoSearchRequest, mediaReady, startSearchWithPrefs]);
+  }, [autoSearchRequest, adultConsent, isAdultVerified, startSearchWithPrefs]);
+
+  useEffect(() => {
+    const pending = pendingPreview.current;
+    if (!pending || inActiveSession || !mediaReady || conversationMode !== pending.conversationMode) return;
+    pendingPreview.current = null;
+    void startSearchWithPrefs(pending);
+  }, [conversationMode, inActiveSession, mediaReady, startSearchWithPrefs]);
 
   const handleCancelQueue = async () => {
-    await cancelMatchingQueue();
+    if (!await cancelMatchingQueue()) {
+      setSyncNotice('Cancellation could not be confirmed. Please try again.');
+      return;
+    }
+    lastApplied.current = ++syncVersion.current;
+    setSyncNotice('');
     setProposal(null);
     setLifecycle('idle');
     setCancelledBanner(true);
@@ -484,6 +519,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
     setSubmitting(true);
     try {
       const res = await acceptMatchProposal(targetMatchId);
+      lastApplied.current = ++syncVersion.current;
       const completedPayload = extractAcceptCompletionPayload(res);
       if (completedPayload) {
         handleSessionEntered({ match_id: targetMatchId, ...completedPayload });
@@ -498,7 +534,11 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
         void syncFromServer();
       }
     } catch (err) {
-      await syncFromServer();
+      const status = await syncFromServer();
+      if (!status || status.status === 'MATCH_FOUND') {
+        if (!status?.self_accepted) setSyncNotice('Acceptance could not be confirmed. Check your match and try again.');
+        return;
+      }
       if (enteredMatchRef.current !== targetMatchId && !inActiveSessionRef.current) {
         setErrorMsg(err instanceof Error ? err.message : 'Failed to confirm match.');
         setLifecycle('error');
@@ -510,7 +550,12 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
 
   const handleRejectProposal = async () => {
     if (!proposal) return;
-    await rejectMatchProposal(proposal.matchId);
+    if (!await rejectMatchProposal(proposal.matchId)) {
+      setSyncNotice('Could not confirm that you passed. Please try again.');
+      return;
+    }
+    lastApplied.current = ++syncVersion.current;
+    setSyncNotice('');
     setProposal(null);
     setLifecycle('idle');
     setCancelledBanner(true);
@@ -529,9 +574,9 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
   };
 
   const canStartMatching =
-    !submitting &&
+    !inActiveSession && !submitting &&
     !isMinor &&
-    (conversationMode === 'text_chat' || (avEnabled && mediaReady));
+    (conversationMode === 'text_chat' || (avEnabled && mediaReady && (isAdultVerified || adultConsent)));
 
   const formatLabel =
     conversationMode === 'video_call'
@@ -542,41 +587,25 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
 
   return (
     <div className="space-y-8 font-inter">
-      {/* Editorial Header */}
-      <header className="border-b border-[var(--editorial-border)] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5 max-w-2xl">
-          <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
-            Connect Live · 1-on-1 Sessions
-          </p>
-          <h1 className="font-swiss font-semibold text-3xl sm:text-4xl tracking-[-0.03em] text-[var(--editorial-ink)] leading-[1.06]">
-            Every connection starts with{' '}
-            <span className="font-editorial italic font-normal text-[var(--editorial-cobalt)]">
-              a conversation.
-            </span>
-          </h1>
-          <p className="text-sm text-[var(--editorial-ink-muted)]">
-            Talk spontaneously with someone new or match around a shared topic, discipline, or
-            question—by text, voice, or video.
+      <header className="flex flex-wrap gap-3 items-center justify-between">
+        <div className="space-y-2">
+          <h1 className="font-swiss text-3xl sm:text-4xl">Connect live</h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {lifecycle === 'idle' ? 'Set up a one-on-one conversation. Your choices only apply to this search.' : 'Both people choose whether to join.'}
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto text-xs font-swiss">
-          <span className="inline-flex items-center gap-2 px-3 h-9 border border-[var(--editorial-border)] bg-[var(--editorial-surface)] text-[var(--editorial-ink)] whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
-            <span className="font-medium">Live matching</span>
-          </span>
-
-          <span className="inline-flex items-center gap-2 px-3 h-9 border border-[var(--editorial-border)] bg-[var(--editorial-bg)] text-[var(--editorial-ink-subtle)] whitespace-nowrap">
-            <span
-              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                wsConnected ? 'bg-emerald-500' : 'bg-amber-500'
-              }`}
-              aria-hidden="true"
-            />
-            {wsConnected ? 'Queue ready' : 'Reconnecting'}
-          </span>
-        </div>
+        <span className="inline-flex rounded-full items-center gap-2 px-3 py-2 border border-[var(--border-subtle)] bg-[var(--editorial-bg)] text-xs">
+          <span className={wsConnected ? 'size-2 rounded-full bg-emerald-500' : 'size-2 rounded-full bg-amber-500'}/>
+          {wsConnected ? 'Connected' : 'Reconnecting'}
+        </span>
       </header>
+
+      {syncNotice && (
+        <div role="status" className="bp-panel p-4 text-sm flex items-center justify-between gap-4">
+          {syncNotice}
+          <button className="bp-link" onClick={() => void syncFromServer()}>Refresh</button>
+        </div>
+      )}
 
       {cancelledBanner && lifecycle === 'idle' && (
         <div className="border border-[var(--editorial-border)] bg-[var(--editorial-surface)] px-4 py-3 flex items-center justify-between gap-3 text-xs text-[var(--editorial-ink-muted)]">
@@ -593,12 +622,12 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
 
       {/* Active Proposal State (Matched / Awaiting Peer Acceptance) */}
       {(lifecycle === 'match_found' || lifecycle === 'awaiting_peer_acceptance') && proposal ? (
-        <section className="max-w-xl mx-auto border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)]">
+        <section className="max-w-xl mx-auto bp-panel overflow-hidden">
           {/* Countdown progress strip */}
           <div className="h-1 w-full bg-[var(--editorial-surface)] overflow-hidden">
             <div
               className="h-full bg-[var(--editorial-cobalt)] transition-all duration-500"
-              style={{ width: `${Math.min(100, (proposalRemainingSec / 25) * 100)}%` }}
+              style={{ width: `${Math.min(100, (proposalRemainingSec / 30) * 100)}%` }}
             />
           </div>
 
@@ -696,7 +725,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
         </section>
       ) : lifecycle === 'queuing' ? (
         /* Searching State */
-        <section className="max-w-xl mx-auto border border-[var(--editorial-border)] bg-[var(--editorial-surface)] p-8 sm:p-10 text-center space-y-6">
+        <section className="max-w-xl mx-auto bp-panel p-8 sm:p-10 text-center space-y-6">
           <div className="relative w-14 h-14 mx-auto flex items-center justify-center">
             {!shouldReduceMotion && (
               <motion.span
@@ -743,7 +772,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
         </section>
       ) : lifecycle === 'no_match' || lifecycle === 'timeout' || lifecycle === 'error' ? (
         /* Cancelled / Expired / Disconnected / Error State */
-        <section className="max-w-xl mx-auto border border-[var(--editorial-border)] bg-[var(--editorial-surface)] p-7 sm:p-9 space-y-5">
+        <section className="max-w-xl mx-auto bp-panel p-7 sm:p-9 space-y-5">
           <div className="space-y-2">
             <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-cobalt)]">
               {lifecycle === 'timeout'
@@ -798,14 +827,14 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
         </section>
       ) : (
         /* Idle Studio Setup */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Studio Configuration */}
-          <div className="lg:col-span-7 border border-[var(--editorial-border)] bg-[var(--editorial-bg)] divide-y divide-[var(--editorial-border)]">
+          <div className="lg:col-span-7 bp-panel overflow-hidden divide-y divide-[var(--editorial-border)]">
             {/* 1. Conversation Mode */}
             <div className="p-5 sm:p-6 space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
-                  01 / Format
+                  Format
                 </label>
                 <span className="text-xs text-[var(--editorial-ink-muted)]">
                   How would you like to talk?
@@ -826,15 +855,19 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
                   ] as const
                 ).map((item) => {
                   const Icon = item.icon;
-                  const disabled = item.requiresFlag && !webrtcConfigLoading && !avEnabled;
+                  const disabled = item.requiresFlag && (isMinor || webrtcConfigLoading || !avEnabled);
                   const active = conversationMode === item.id;
                   return (
                     <button
                       key={item.id}
                       type="button"
                       disabled={disabled}
-                      onClick={() => setConversationMode(item.id)}
-                      className={`h-11 px-3 border text-xs sm:text-[13px] font-swiss font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors ${
+                      aria-pressed={active}
+                      onClick={() => {
+                        if (!active) { pendingPreview.current = null; setMediaReady(false); }
+                        setConversationMode(item.id);
+                      }}
+                      className={`h-17 sm:h-13 flex-col sm:flex-row px-1 border text-xs sm:text-[13px] font-swiss font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors ${
                         active
                           ? 'bg-[var(--editorial-ink)] text-[var(--editorial-bg)] border-[var(--editorial-ink)]'
                           : 'bg-[var(--editorial-surface)]/50 border-[var(--editorial-border)] text-[var(--editorial-ink)] hover:border-[var(--editorial-border-strong)]'
@@ -859,7 +892,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
             <div className="p-5 sm:p-6 space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
-                  02 / Matching Style
+                  Match type
                 </label>
               </div>
 
@@ -869,7 +902,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
                   onClick={() => setMatchingMode('random')}
                   className={`p-4 border text-left cursor-pointer transition-colors ${
                     matchingMode === 'random'
-                      ? 'border-[var(--editorial-cobalt)] bg-[var(--editorial-surface)]'
+                      ? 'border-[var(--editorial-cobalt)] bg-[var(--accent-soft)]'
                       : 'border-[var(--editorial-border)] hover:border-[var(--editorial-border-strong)]'
                   }`}
                 >
@@ -883,7 +916,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
                     )}
                   </div>
                   <p className="text-xs text-[var(--editorial-ink-muted)] mt-1 leading-relaxed">
-                    Meet someone unexpected across any background right away.
+                    Meet someone in your chosen audience.
                   </p>
                 </button>
 
@@ -892,7 +925,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
                   onClick={() => setMatchingMode('interest')}
                   className={`p-4 border text-left cursor-pointer transition-colors ${
                     matchingMode === 'interest'
-                      ? 'border-[var(--editorial-cobalt)] bg-[var(--editorial-surface)]'
+                      ? 'border-[var(--editorial-cobalt)] bg-[var(--accent-soft)]'
                       : 'border-[var(--editorial-border)] hover:border-[var(--editorial-border-strong)]'
                   }`}
                 >
@@ -906,7 +939,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
                     )}
                   </div>
                   <p className="text-xs text-[var(--editorial-ink-muted)] mt-1 leading-relaxed">
-                    Pair around shared disciplines, interests, or a specific topic.
+                    Prioritize shared topics, interests and skills.
                   </p>
                 </button>
               </div>
@@ -972,6 +1005,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
                     </label>
                     <input
                       id="connect-topic"
+                      maxLength={255}
                       type="text"
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
@@ -1019,6 +1053,13 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
                 </div>
               )}
 
+              {conversationMode !== 'text_chat' && !isAdultVerified && (
+                <label className="flex items-start gap-2 text-sm cursor-pointer">
+                  <input type="checkbox" checked={adultConsent} className="mt-1"
+                    onChange={e => setAdultConsent(e.target.checked)}/>
+                  I’m 18 or older. I agree to respect my peer’s privacy and consent.
+                </label>
+              )}
               {conversationMode !== 'text_chat' && webrtcConfig?.has_turn && (
                 <label className="flex items-center gap-2 text-xs text-[var(--editorial-ink-muted)] cursor-pointer pt-1">
                   <input
@@ -1035,7 +1076,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
             {/* 4. Launch Action Bar */}
             <div className="p-5 sm:p-6 bg-[var(--editorial-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <p className="text-xs text-[var(--editorial-ink-muted)]">
-                {conversationMode !== 'text_chat' && !mediaReady
+                {isMinor ? 'Live matching is for adults aged 18 and over.' : conversationMode !== 'text_chat' && !mediaReady
                   ? 'Allow microphone or camera access in the preview to begin.'
                   : 'Both sides confirm before opening · Leave anytime.'}
               </p>
@@ -1068,40 +1109,32 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
 
           {/* Right Column: Hardware Check + Friendly Guidance */}
           <div className="lg:col-span-5 space-y-5">
-            {conversationMode !== 'text_chat' && (
+            {conversationMode !== 'text_chat' && !inActiveSession && (
               <MediaPreview
                 mode={conversationMode}
                 onReadyChange={setMediaReady}
-                onSwitchToAudio={() => setConversationMode('audio_call')}
-                onSwitchToText={() => setConversationMode('text_chat')}
+                onSwitchToAudio={() => { pendingPreview.current = null; setConversationMode('audio_call'); }}
+                onSwitchToText={() => { pendingPreview.current = null; setConversationMode('text_chat'); }}
               />
             )}
 
-            <aside className="border border-[var(--editorial-border)] bg-[var(--editorial-surface)] p-5 sm:p-6 space-y-4">
-              <div className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-ink-subtle)]">
-                Conversation Notes
-              </div>
-              <ol className="space-y-3 text-xs sm:text-[13px] text-[var(--editorial-ink-muted)] leading-relaxed">
-                <li>
-                  <strong className="font-swiss text-[var(--editorial-ink)]">
-                    01. Preview before joining:
-                  </strong>{' '}
-                  You always see the topic and who you are paired with before accepting.
-                </li>
-                <li>
-                  <strong className="font-swiss text-[var(--editorial-ink)]">
-                    02. Keep it natural:
-                  </strong>{' '}
-                  Ask what they are currently working on or curious about—no scripted pitch needed.
-                </li>
-                <li>
-                  <strong className="font-swiss text-[var(--editorial-ink)]">
-                    03. Safety is one click away:
-                  </strong>{' '}
-                  You can end, skip to someone else, report, or block straight from the chat or call
-                  header.
-                </li>
-              </ol>
+            <aside className="bp-panel p-5 sm:p-6 space-y-4">
+              <div className="bp-label"><Radio size={16}/>Your search</div>
+              <h2 className="bp-section-title">{formatLabel} · {matchingMode === 'random' ? 'Random' : 'By interest'}</h2>
+              <p className="text-sm text-[var(--text-secondary)]">{audience} · {language}</p>
+              {matchingMode === 'interest' && (
+                <div className="space-y-3">
+                  {topic.trim() && <p className="font-medium [overflow-wrap:anywhere]">{topic.trim()}</p>}
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedInterests.map(tag => (
+                      <span key={tag} className="rounded-full px-3 py-1 text-xs bg-[var(--accent-soft)] text-[var(--accent)]">{tag}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <p className="border-t pt-4 border-[var(--border-subtle)] text-[13px] leading-relaxed text-[var(--text-secondary)]">
+                Review the profile and topic before accepting. Keep contact details private. You can leave, block or report a peer at any time.
+              </p>
             </aside>
           </div>
         </div>

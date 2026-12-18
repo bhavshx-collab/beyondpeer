@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import and_, func, or_, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.dependencies import get_current_user, get_db
 from app.core.redis import get_redis
@@ -119,6 +119,7 @@ async def discover_users(
         pattern="^(all|online|available)$",
         description="Filter by live presence: all, online, or available",
     ),
+    sort: str = Query("directory", pattern="^(directory|recommended)$"),
     page: int = Query(1, ge=1),
     limit: int = Query(12, ge=1, le=50),
     current_user: User = Depends(get_current_user),
@@ -225,18 +226,41 @@ async def discover_users(
             has_prev=page > 1 and total > 0,
         )
 
+    # Rank before pagination. Count distinct normalized tags to avoid duplicate boosts.
+    order = [User.is_verified.desc(), User.updated_at.desc(), User.id.asc()]
+    if sort == "recommended":
+        tags = {i.interest.strip().lower() for i in current_user.interests}
+        skills = {s.skill.strip().lower() for s in current_user.skills}
+
+        def overlap(model, column, values):
+            normalized = func.lower(func.trim(column))
+            return (
+                select(func.count(func.distinct(normalized)))
+                .where(model.user_id == User.id, normalized.in_(values))
+                .correlate(User).scalar_subquery()
+            )
+
+        if tags or skills:
+            score = (
+                3 * overlap(UserInterest, UserInterest.interest, tags)
+                + 2 * overlap(UserSkill, UserSkill.skill, tags)
+                + 2 * overlap(UserInterest, UserInterest.interest, skills)
+                + overlap(UserSkill, UserSkill.skill, skills)
+            )
+            order.insert(0, score.desc())
+
     users = (
         db.execute(
             select(User)
             .options(
-                joinedload(User.interests),
-                joinedload(User.skills),
-                joinedload(User.languages),
-                joinedload(User.sent_connections),
-                joinedload(User.received_connections),
+                selectinload(User.interests),
+                selectinload(User.skills),
+                selectinload(User.languages),
+                selectinload(User.sent_connections),
+                selectinload(User.received_connections),
             )
             .where(where_clause)
-            .order_by(User.is_verified.desc(), User.updated_at.desc(), User.id.asc())
+            .order_by(*order)
             .offset(offset)
             .limit(limit)
         )

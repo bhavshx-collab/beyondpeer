@@ -18,14 +18,17 @@ from datetime import datetime, timezone
 
 from redis.asyncio import Redis
 from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import SessionLocal
 from app.models.match_request import MatchRequest
+from app.models.block import Block
 from app.models.user import User
 from app.services.matching_service import (
     QUEUE_INTEREST,
     QUEUE_RANDOM,
+    QUEUE_TTL_SECONDS,
+    SearchPreferences,
     _decode_redis_hash,
     _user_req_key,
     compute_interest_score,
@@ -41,11 +44,17 @@ WORKER_LOCK_KEY = "matching:worker:lock"
 WORKER_LOCK_TTL = 15
 
 
-async def _get_conversation_mode(redis: Redis, user_id: str) -> str:
-    """Read normalized conversation_mode for a queued user."""
-    req = _decode_redis_hash(await redis.hgetall(_user_req_key(user_id)))
-    mode = req.get("conversation_mode") or "text_chat"
-    return mode if mode in ("text_chat", "audio_call", "video_call") else "text_chat"
+async def _preferences(redis: Redis, users: dict[str, User], mode: str) -> dict[str, SearchPreferences]:
+    """Fetch once per queue, outside the pairwise ranking loop."""
+    pipe = redis.pipeline(transaction=False)
+    for uid in users:
+        pipe.hgetall(_user_req_key(uid))
+    result = {}
+    for uid, raw in zip(users, await pipe.execute()):
+        req = _decode_redis_hash(raw)
+        if req.get("status") == "QUEUED" and req.get("mode") == mode:
+            result[uid] = SearchPreferences.resolve(users[uid], req)
+    return result
 
 
 async def run_matching_cycle(redis: Redis, db: Session) -> int:
@@ -58,6 +67,10 @@ async def run_matching_cycle(redis: Redis, db: Session) -> int:
 
     # ── 1. Process Random Queue (FIFO) ────────────────────────────────────────
     try:
+        # The per-user hash expires automatically, sorted-set members do not.
+        cutoff = time.time() - QUEUE_TTL_SECONDS
+        await redis.zremrangebyscore(QUEUE_RANDOM, "-inf", cutoff)
+        await redis.zremrangebyscore(QUEUE_INTEREST, "-inf", cutoff)
         random_members = await redis.zrange(QUEUE_RANDOM, 0, -1)
         if len(random_members) >= 2:
             uids = [
@@ -67,14 +80,15 @@ async def run_matching_cycle(redis: Redis, db: Session) -> int:
 
             users = db.execute(
                 select(User).options(
-                    joinedload(User.interests),
-                    joinedload(User.languages),
-                    joinedload(User.skills),
-                    joinedload(User.sent_connections),
-                    joinedload(User.received_connections),
+                    selectinload(User.interests),
+                    selectinload(User.languages),
+                    selectinload(User.skills),
+                    selectinload(User.sent_connections),
+                    selectinload(User.received_connections),
                 ).where(User.id.in_(uids))
             ).unique().scalars().all()
             user_map = {u.id: u for u in users}
+            prefs = await _preferences(redis, user_map, "random")
 
             i = 0
             while i < len(uids) - 1:
@@ -104,9 +118,10 @@ async def run_matching_cycle(redis: Redis, db: Session) -> int:
                         await redis.zrem(QUEUE_RANDOM, u2_id)
                         continue
 
-                    if is_eligible_pair(db, u1, u2, mode="random"):
-                        if await _get_conversation_mode(redis, u1_id) != await _get_conversation_mode(redis, u2_id):
-                            continue  # Incompatible conversation modes
+                    first, second = prefs.get(u1_id), prefs.get(u2_id)
+                    if not first or not second or first.conversation_mode != second.conversation_mode:
+                        continue
+                    if is_eligible_pair(db, u1, u2, "random", first, second):
                         # Atomically remove both from queue
                         await redis.zrem(QUEUE_RANDOM, u1_id, u2_id)
                         if await propose_match(redis, db, u1, u2, mode="random"):
@@ -134,15 +149,22 @@ async def run_matching_cycle(redis: Redis, db: Session) -> int:
 
             users = db.execute(
                 select(User).options(
-                    joinedload(User.interests),
-                    joinedload(User.languages),
-                    joinedload(User.skills),
-                    joinedload(User.sent_connections),
-                    joinedload(User.received_connections),
+                    selectinload(User.interests),
+                    selectinload(User.languages),
+                    selectinload(User.skills),
+                    selectinload(User.sent_connections),
+                    selectinload(User.received_connections),
                 ).where(User.id.in_(uids))
             ).unique().scalars().all()
             user_map = {u.id: u for u in users}
+            prefs = await _preferences(redis, user_map, "interest")
 
+            # Fetch mutual exclusions once instead of issuing a SQL query per pair.
+            blocks = set(db.execute(
+                select(Block.blocker_id, Block.blocked_id).where(
+                    Block.blocker_id.in_(uids), Block.blocked_id.in_(uids),
+                )
+            ).tuples().all())
             now_ts = time.time()
             evaluated_pairs: list[tuple[float, User, User]] = []
 
@@ -155,11 +177,14 @@ async def run_matching_cycle(redis: Redis, db: Session) -> int:
                     if not u1 or not u2:
                         continue
 
-                    if is_eligible_pair(db, u1, u2, mode="interest"):
-                        base_score = compute_interest_score(u1, u2)
+                    first, second = prefs.get(u1_id), prefs.get(u2_id)
+                    if not first or not second or first.conversation_mode != second.conversation_mode:
+                        continue
+                    if is_eligible_pair(db, u1, u2, "interest", first, second, blocks=blocks):
+                        base_score = compute_interest_score(u1, u2, first, second)
                         # Wait time bonus: +1 point per 10s waiting (max 20 points)
                         wait_bonus = min(20.0, ((now_ts - min(t1, t2)) / 10.0))
-                        total_score = min(100.0, base_score + wait_bonus)
+                        total_score = base_score + wait_bonus
                         evaluated_pairs.append((total_score, u1, u2))
 
             # Sort descending by score
@@ -179,11 +204,12 @@ async def run_matching_cycle(redis: Redis, db: Session) -> int:
                     await redis.zrem(QUEUE_INTEREST, u2.id)
                     continue
 
-                if await _get_conversation_mode(redis, u1.id) != await _get_conversation_mode(redis, u2.id):
-                    continue  # Incompatible conversation modes
+                # Recheck the chosen pair against current blocks before reserving it.
+                if not is_eligible_pair(db, u1, u2, "interest", prefs[u1.id], prefs[u2.id]):
+                    continue
                 # Form match
                 await redis.zrem(QUEUE_INTEREST, u1.id, u2.id)
-                if await propose_match(redis, db, u1, u2, mode="interest", score=score):
+                if await propose_match(redis, db, u1, u2, mode="interest", score=min(100.0, score)):
                     matched_uids.add(u1.id)
                     matched_uids.add(u2.id)
                     matches_formed += 1

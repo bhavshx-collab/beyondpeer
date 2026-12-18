@@ -191,7 +191,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     'w-full h-10 px-3.5 border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)] text-sm text-[var(--editorial-ink)] focus:outline-none focus:border-[var(--editorial-cobalt)]';
 
   return (
-    <div className="max-w-4xl space-y-10 pb-10 font-inter">
+    <div className="max-w-4xl space-y-6 pb-10 font-inter">
       {/* Page Header */}
       <header className="border-b border-[var(--editorial-border)] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
@@ -217,9 +217,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       </header>
 
       {/* Main Synced Form: Account Profile + Privacy & Safety + Notifications */}
-      <form onSubmit={handleSave} className="space-y-10">
+      <form onSubmit={handleSave} className="space-y-5">
         {/* Section 1: Account */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[var(--editorial-border)]">
+        <section className="bp-panel p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 space-y-1.5">
             <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-cobalt)]">
               01 / Account
@@ -388,7 +388,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </section>
 
         {/* Section 2: Privacy and Safety */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[var(--editorial-border)]">
+        <section className="bp-panel p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 space-y-1.5">
             <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-cobalt)]">
               02 / Privacy &amp; Safety
@@ -439,7 +439,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </section>
 
         {/* Section 3: Notifications */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[var(--editorial-border)]">
+        <section className="bp-panel p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 space-y-1.5">
             <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-cobalt)]">
               03 / Notifications
@@ -490,7 +490,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         </section>
 
         {/* Save Bar */}
-        <div className="border border-[var(--editorial-border)] bg-[var(--editorial-surface)] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bp-panel px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {saveMessage ? (
             <span
               role="status"
@@ -520,7 +520,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       </form>
 
       {/* Section 4: Appearance */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[var(--editorial-border)]">
+      <section className="bp-panel p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 space-y-1.5">
           <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-cobalt)]">
             04 / Appearance
@@ -529,12 +529,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             Theme preference
           </h2>
           <p className="text-xs text-[var(--editorial-ink-muted)] leading-relaxed">
-            Switch immediately between warm paper light mode and charcoal dark mode.
+            Choose how BeyondPeer looks on this device.
           </p>
         </div>
 
         <div className="lg:col-span-8 flex items-center">
-          <div className="inline-flex border border-[var(--editorial-border)] bg-[var(--editorial-surface)]">
+          <div className="inline-flex flex-wrap rounded-xl p-1 border border-[var(--editorial-border)] bg-[var(--editorial-surface)]">
             <button
               type="button"
               onClick={() => setTheme('light')}
@@ -545,7 +545,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               }`}
             >
               <Sun className="w-3.5 h-3.5" />
-              Warm Paper
+              Light
             </button>
             <button
               type="button"
@@ -557,14 +557,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               }`}
             >
               <Moon className="w-3.5 h-3.5" />
-              Charcoal Dark
+              Dark
             </button>
           </div>
         </div>
       </section>
 
       {/* Section 5: Blocked Users */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[var(--editorial-border)]">
+      <section className="bp-panel p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 space-y-1.5">
           <p className="text-[11px] font-swiss uppercase tracking-[0.14em] text-[var(--editorial-cobalt)]">
             05 / Blocked Users
@@ -579,11 +579,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
         <div className="lg:col-span-8">
           {blockedUsers.length === 0 ? (
-            <div className="border border-dashed border-[var(--editorial-border-strong)] p-5 text-xs text-[var(--editorial-ink-subtle)]">
+            <div className="rounded-2xl bg-[var(--editorial-bg)] border border-dashed border-[var(--editorial-border-strong)] p-5 text-xs text-[var(--editorial-ink-subtle)]">
               You have not blocked anyone.
             </div>
           ) : (
-            <div className="border border-[var(--editorial-border)] divide-y divide-[var(--editorial-border)]">
+            <div className="bp-panel overflow-hidden divide-y divide-[var(--editorial-border)]">
               {blockedUsers.map((user) => (
                 <div key={user.id} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
