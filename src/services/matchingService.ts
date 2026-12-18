@@ -5,6 +5,7 @@
  * Connects to FastAPI backend (/api/v1/matching/* and /api/v1/ws/matching).
  */
 
+import type { Goal } from './plans';
 import type { ConversationMode, MatchingMode } from '../types/domain';
 import { WS_BASE_URL } from './apiConfig.ts';
 import { apiFetch, ensureValidAccessToken, getAccessToken } from './authApi.ts';
@@ -36,6 +37,7 @@ export async function getWsTicket(): Promise<string | null> {
 export async function joinMatchingQueue(
   mode: MatchingMode,
   options?: {
+    goal?: Goal;
     topic?: string;
     audience?: string;
     language?: string;
@@ -50,6 +52,7 @@ export async function joinMatchingQueue(
     body: JSON.stringify({
       mode,
       save_preferences: false,
+      ...(mode === 'interest' && options?.goal ? { goal: options.goal } : {}),
       ...(options?.topic ? { topic: options.topic } : {}),
       ...(options?.audience ? { audience: options.audience } : {}),
       ...(options?.language ? { language: options.language } : {}),

@@ -17,3 +17,4 @@ from app.models.notification import Notification                           # noq
 from app.models.report import Report                                       # noqa: F401
 from app.models.block import Block                                         # noqa: F401
 from app.models.match_request import MatchRequest                          # noqa: F401
+from app.models.plan import ChatPlan, PlanPreferences  # noqa: F401

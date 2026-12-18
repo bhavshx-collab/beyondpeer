@@ -111,7 +111,7 @@ export interface ConnectionRecord {
 
 export interface AppNotification {
   id: string;
-  type: 'connection_request' | 'connection_accepted' | 'new_message' | 'account_update' | 'moderation';
+  type: 'chat_plan' | 'connection_request' | 'connection_accepted' | 'new_message' | 'account_update' | 'moderation';
   title: string;
   description: string;
   timestamp: string;

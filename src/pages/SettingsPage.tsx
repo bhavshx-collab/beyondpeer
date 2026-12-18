@@ -462,10 +462,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               />
               <div>
                 <p className="font-swiss font-medium text-sm text-[var(--editorial-ink)]">
-                  Incoming connection requests
+                  Connection requests and chat plans
                 </p>
                 <p className="text-xs text-[var(--editorial-ink-muted)] mt-0.5">
-                  Notify when someone wants to stay connected after a talk or via Discover.
+                  Notify me about connection requests, chat invitations and changes to my plans.
                 </p>
               </div>
             </label>

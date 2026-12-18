@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import {
   Bell,
+  CalendarClock,
   Compass,
   House,
   Menu,
@@ -26,6 +27,7 @@ export type AppRoute =
   | 'connect'
   | 'connections'
   | 'messages'
+  | 'plans'
   | 'notifications'
   | 'profile'
   | 'settings'
@@ -99,6 +101,7 @@ export function AppShell({
       </div>
       <nav className="space-y-1 overflow-y-auto flex-1" aria-label="Main">
         {primary.map((args) => item(...args))}
+        {!currentUser.isMinor && item('plans', 'Chat plans', CalendarClock)}
         {item('notifications', 'Notifications', Bell)}
         <div className="border-t border-[var(--border-subtle)] mt-6 pt-6" />
         {item('profile', 'My profile', UserRound)}

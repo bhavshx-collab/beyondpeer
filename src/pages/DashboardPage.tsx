@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  CalendarClock,
   ArrowUpRight,
   ChevronRight,
   MessageCircle,
@@ -9,6 +10,7 @@ import {
   Shuffle,
   Video,
 } from 'lucide-react';
+import { plans, type PlanSeed, type ChatPlan } from '../services/plans';
 import { Avatar } from '../components/ui/Avatar';
 import { POPULAR_TOPICS } from '../constants/appContent';
 import { useRouter } from '../router/Router';
@@ -24,6 +26,7 @@ import { connectionReason } from '../utils/conversation';
 interface DashboardPageProps {
   currentUser: UserProfile;
   recentConnections: ConnectionRecord[];
+  onPlan: (seed: PlanSeed) => void;
   onStartRandomConnect: () => void;
   onExploreInterests: (topic: string) => void;
   onFindProfessionals: () => void;
@@ -35,6 +38,7 @@ export function DashboardPage({
   currentUser,
   recentConnections,
   onStartRandomConnect,
+  onPlan,
   onExploreInterests,
   onFindProfessionals,
   onViewProfile,
@@ -48,6 +52,26 @@ export function DashboardPage({
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
   const [chats, setChats] = useState<BackendConversation[] | null>(null);
+  const [nextPlan, setNextPlan] = useState<ChatPlan>();
+  useEffect(() => {
+    setNextPlan(undefined);
+    if (currentUser.isMinor) return;
+    let active = true;
+    const refresh = () => {
+      if (document.hidden) return;
+      plans.load().then((data) => {
+        if (active) setNextPlan(data.items?.find((p) => p.status === 'accepted' || p.incoming));
+      }).catch(() => { /* The dashboard remains available while scheduling is offline. */ });
+    };
+    refresh();
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [currentUser.id, currentUser.isMinor]);
   const [showChats, setShowChats] = useState(true);
 
   useEffect(() => {
@@ -137,6 +161,24 @@ export function DashboardPage({
           </div>
         </div>
       </section>
+
+      {!currentUser.isMinor && (
+        <section className="bp-panel flex flex-wrap justify-between gap-4 p-5 items-center">
+          <button className="flex text-left items-center gap-4 min-w-0" onClick={() => onPlan({ inbox: true })}>
+            <span className="p-3 bg-[var(--accent-soft)] text-[var(--accent)] rounded-2xl"><CalendarClock size={22}/></span>
+            <div className="min-w-0">
+              <h2 className="font-bold text-lg">{nextPlan ? nextPlan.status === 'accepted' ? 'Upcoming chat' : 'New chat invitation' : 'Chat plans'}</h2>
+              <p className="text-sm text-[var(--text-secondary)] mt-1 [overflow-wrap:anywhere]">
+                {nextPlan ? nextPlan.peer.displayName + ' · ' + new Date(nextPlan.starts_at).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric',minute:'2-digit'}) : 'Choose a goal and invite someone, even if they’re offline.'}
+              </p>
+            </div>
+          </button>
+          <div className="flex flex-wrap items-center gap-4">
+            <button className="bp-link" onClick={() => onPlan({ inbox: true })}>My plans</button>
+            <button className="bp-outline" onClick={() => onPlan({ topic })}>Plan a chat <ArrowRight size={16}/></button>
+          </div>
+        </section>
+      )}
 
       <div className="grid xl:grid-cols-[1.45fr_1fr] gap-6 items-start">
         <section className="bp-panel min-w-0 p-5 sm:p-6">

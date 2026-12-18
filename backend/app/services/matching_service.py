@@ -37,6 +37,7 @@ from app.models.block import Block
 from app.models.conversation import Conversation
 from app.models.match_request import MatchRequest
 from app.models.user import User, UserInterest
+from app.services.intent import Goal, compatible
 from app.services.presence_service import (
     PresenceStatus,
     get_presence,
@@ -148,6 +149,7 @@ class SearchPreferences:
     interests: frozenset[str]
     topic: str
     conversation_mode: str
+    goal: str = ""
 
     @classmethod
     def resolve(cls, user: User, request: dict[str, str]) -> SearchPreferences:
@@ -160,6 +162,7 @@ class SearchPreferences:
             language=(request.get("language") or user.preferred_language or "").casefold(),
             interests=frozenset(tag.strip().casefold() for tag in tags),
             topic=" ".join(request.get("topic", "").casefold().split()),
+            goal=request.get("goal", ""),
             conversation_mode=request.get("conversation_mode") or "text_chat",
         )
 
@@ -196,6 +199,9 @@ def compute_interest_score(
     score = (10 + min(36, shared * 18) + 12 * common_language
              + 8 * complementary + 4 * (user1.category == user2.category)
              + 30 * _topic_overlap(first.topic, second.topic))
+    # A goal is optional. Leave ordinary interest scores intact for everyone else.
+    if compatible(first.goal, second.goal):
+        score += (100 - score) * 0.3
     return round(score, 1)
 
 
@@ -269,6 +275,7 @@ async def join_queue(
     conversation_mode: Optional[str] = None,
     confirm_adult: bool = False,
     save_preferences: bool = True,
+    goal: Goal | None = None,
 ) -> tuple[bool, str, dict[str, Any]]:
     """
     Join matching queue in 'random' or 'interest' mode.
@@ -360,6 +367,7 @@ async def join_queue(
             "audience": audience if audience in AUDIENCE_MAP else "",
             "language": (language or "").strip()[:32],
             "interests": json.dumps(tags),
+            "goal": goal or "",
             "topic": (topic or "").strip()[:255],
             "conversation_mode": conv_mode,
         },

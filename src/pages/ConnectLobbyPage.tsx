@@ -27,6 +27,7 @@ import {
   matchingWs,
   rejectMatchProposal,
 } from '../services/matchingService';
+import { goals, goalIds, type Goal, type PlanSeed } from '../services/plans';
 import type { WebRTCConfig } from '../services/webrtcApi';
 import type {
   AudiencePreference,
@@ -39,6 +40,7 @@ import type {
 } from '../types/domain';
 
 export interface LobbyMatchPrefs {
+  goal?: Goal;
   matchingMode: MatchingMode;
   conversationMode: ConversationMode;
   audience: AudiencePreference;
@@ -53,6 +55,8 @@ export type AutoSearchRequest = LobbyMatchPrefs & { nonce: number };
 interface ConnectLobbyPageProps {
   defaultAudience: AudiencePreference;
   defaultTopic?: string;
+  defaultGoal?: Goal;
+  onPlan: (seed: PlanSeed) => void;
   defaultLanguage?: string;
   defaultInterests?: InterestTag[];
   liveOnlineCount?: number | null;
@@ -92,6 +96,8 @@ function mapBackendUser(raw: any): UserProfile {
 export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
   defaultAudience,
   defaultTopic = '',
+  defaultGoal = 'open',
+  onPlan,
   defaultLanguage = 'English',
   defaultInterests = [],
   webrtcConfig,
@@ -106,10 +112,11 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
 
   const [conversationMode, setConversationMode] = useState<ConversationMode>('text_chat');
   const [matchingMode, setMatchingMode] = useState<MatchingMode>(
-    defaultTopic ? 'interest' : 'random'
+    defaultTopic || defaultGoal !== 'open' ? 'interest' : 'random'
   );
   const [audience, setAudience] = useState<AudiencePreference>(defaultAudience);
   const [language, setLanguage] = useState(defaultLanguage || 'English');
+  const [goal, setGoal] = useState<Goal>(defaultGoal);
   const [topic, setTopic] = useState(defaultTopic);
   const [selectedInterests, setSelectedInterests] = useState<InterestTag[]>(defaultInterests);
   const [relayOnly, setRelayOnly] = useState(Boolean(webrtcConfig?.turn_force_relay));
@@ -126,6 +133,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
   const [queueSeconds, setQueueSeconds] = useState(0);
   const [proposalRemainingSec, setProposalRemainingSec] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [leavingQueue, setLeavingQueue] = useState(false);
   const [cancelledBanner, setCancelledBanner] = useState(false);
 
   const prefsRef = useRef<LobbyMatchPrefs>({
@@ -134,6 +142,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
     audience,
     language,
     interests: selectedInterests,
+    goal,
     topic,
     relayOnly,
   });
@@ -143,6 +152,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
     audience,
     language,
     interests: selectedInterests,
+    goal,
     topic,
     relayOnly,
   };
@@ -452,6 +462,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
       enteredConvRef.current = null;
       try {
         await joinMatchingQueue(prefs.matchingMode, {
+          goal: prefs.goal,
           topic: prefs.matchingMode === 'interest' ? prefs.topic.trim() || undefined : undefined,
           audience: prefs.audience,
           language: prefs.language,
@@ -482,6 +493,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
     setAudience(autoSearchRequest.audience);
     setLanguage(autoSearchRequest.language);
     setSelectedInterests(autoSearchRequest.interests);
+    setGoal(autoSearchRequest.goal || 'open');
     setTopic(autoSearchRequest.topic);
     if (autoSearchRequest.relayOnly !== undefined) {
       setRelayOnly(autoSearchRequest.relayOnly);
@@ -501,8 +513,15 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
     void startSearchWithPrefs(pending);
   }, [conversationMode, inActiveSession, mediaReady, startSearchWithPrefs]);
 
-  const handleCancelQueue = async () => {
-    if (!await cancelMatchingQueue()) {
+  const planLater = () => onPlan(matchingMode === 'interest' ? { goal, topic } : {});
+
+  const handleCancelQueue = async (openPlanner = false) => {
+    if (leavingQueue) return;
+    setLeavingQueue(true);
+    const cancelled = await cancelMatchingQueue();
+    setLeavingQueue(false);
+    if (enteredConvRef.current) return;
+    if (!cancelled) {
       setSyncNotice('Cancellation could not be confirmed. Please try again.');
       return;
     }
@@ -511,6 +530,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
     setProposal(null);
     setLifecycle('idle');
     setCancelledBanner(true);
+    if (openPlanner) planLater();
   };
 
   const handleAcceptProposal = async () => {
@@ -760,10 +780,20 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
             )}
           </div>
 
+          {queueSeconds >= 15 && !isMinor && (
+            <aside className="rounded-xl bg-[var(--accent-soft)] p-4 space-y-2">
+              <p className="text-sm font-semibold">Short on time?</p>
+              <p className="text-xs text-[var(--text-secondary)]">Find a peer for a later text chat. We’ll stop this live search first.</p>
+              <button disabled={leavingQueue} className="bp-link" onClick={() => void handleCancelQueue(true)}>
+                Leave queue and plan a chat <ArrowRight size={16} />
+              </button>
+            </aside>
+          )}
           <div className="pt-2">
             <button
               type="button"
-              onClick={handleCancelQueue}
+              disabled={leavingQueue}
+              onClick={() => void handleCancelQueue()}
               className="px-5 h-10 border border-[var(--editorial-border-strong)] bg-[var(--editorial-bg)] hover:border-[var(--editorial-ink)] font-swiss text-xs font-medium text-[var(--editorial-ink)] cursor-pointer"
             >
               Cancel Search
@@ -803,6 +833,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
                   conversationMode,
                   audience,
                   language,
+                  goal,
                   interests: selectedInterests,
                   topic,
                   relayOnly,
@@ -823,6 +854,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
             >
               Adjust Preferences
             </button>
+            {!isMinor && <button type="button" className="bp-link" onClick={planLater}>Plan a chat instead</button>}
           </div>
         </section>
       ) : (
@@ -997,6 +1029,15 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
               {matchingMode === 'interest' && (
                 <div className="space-y-4 pt-4 border-t border-[var(--editorial-border)]">
                   <div>
+                    <label className="block text-sm font-medium mb-4">
+                      Conversation goal
+                      <select value={goal} onChange={(e) => setGoal(e.target.value as Goal)}
+                        className="block w-full h-11 px-3 mt-2 border border-[var(--border-subtle)] bg-[var(--editorial-bg)]">
+                        {goalIds.map((id) => (
+                          <option key={id} value={id}>{goals[id]}</option>
+                        ))}
+                      </select>
+                    </label>
                     <label
                       htmlFor="connect-topic"
                       className="block text-xs font-swiss font-medium text-[var(--editorial-ink-muted)] mb-1.5"
@@ -1090,6 +1131,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
                     conversationMode,
                     audience,
                     language,
+                    goal,
                     interests: selectedInterests,
                     topic,
                     relayOnly,
@@ -1124,6 +1166,7 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
               <p className="text-sm text-[var(--text-secondary)]">{audience} · {language}</p>
               {matchingMode === 'interest' && (
                 <div className="space-y-3">
+                  <p className="text-sm font-semibold text-[var(--accent)]">{goals[goal]}</p>
                   {topic.trim() && <p className="font-medium [overflow-wrap:anywhere]">{topic.trim()}</p>}
                   <div className="flex flex-wrap gap-1.5">
                     {selectedInterests.map(tag => (
@@ -1135,6 +1178,9 @@ export const ConnectLobbyPage: React.FC<ConnectLobbyPageProps> = ({
               <p className="border-t pt-4 border-[var(--border-subtle)] text-[13px] leading-relaxed text-[var(--text-secondary)]">
                 Review the profile and topic before accepting. Keep contact details private. You can leave, block or report a peer at any time.
               </p>
+              {!isMinor && (
+                <button className="bp-link" onClick={planLater}>Plan a chat for later <ArrowRight size={16}/></button>
+              )}
             </aside>
           </div>
         </div>

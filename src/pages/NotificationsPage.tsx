@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Bell,
+  CalendarClock,
   CheckCheck,
   MessageSquare,
   ShieldAlert,
@@ -17,6 +18,8 @@ interface NotificationsPageProps {
 
 function getNotificationMeta(type: AppNotification['type']) {
   switch (type) {
+    case 'chat_plan':
+      return { label: 'Chat plans', icon: <CalendarClock size={16} className="text-[var(--accent)]" /> };
     case 'connection_request':
       return {
         label: 'Invitation',
@@ -71,7 +74,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
                 unread {unreadCount === 1 ? 'update' : 'updates'} from your conversations and peers.
               </>
             ) : (
-              'Connection invitations, replies, and account updates.'
+              'Chat plans, connection requests, replies and account updates.'
             )}
           </p>
         </div>

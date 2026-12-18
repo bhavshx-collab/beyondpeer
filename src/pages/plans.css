@@ -1,0 +1,157 @@
+.plans {
+  overflow-wrap: anywhere;
+}
+.plans :disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.plans [role='alert'] {
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+.plan-tabs {
+  display: flex;
+  padding: 0.3rem;
+  gap: 0.2rem;
+  background: var(--bg-subtle);
+  border-radius: 0.9rem;
+}
+.plan-tabs button {
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.65rem 0.95rem;
+  color: var(--text-secondary);
+}
+.plan-tabs b {
+  margin-left: 0.25rem;
+  background: #3159e8;
+  color: white;
+  border-radius: 50px;
+  padding: 2px 6px;
+  font-size: 0.7rem;
+}
+.plan-tabs [aria-pressed='true'] {
+  background: var(--editorial-bg);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+.planner-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+@media (min-width: 800px) {
+  .planner-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  }
+}
+.goal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 1.3rem 0;
+}
+.goal-grid button {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.82rem 0.72rem;
+  text-align: left;
+  line-height: 1.35;
+  font-size: 0.81rem;
+  font-weight: 550;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+.goal-grid svg,
+.notice svg {
+  flex-shrink: 0;
+}
+.goal-grid button:hover {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+.goal-grid [aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 650;
+}
+.plan-field {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.plan-field input {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 46px;
+  color: var(--text-primary);
+  background: var(--editorial-bg);
+  border: 1px solid var(--border-strong);
+  padding-inline: 0.8rem;
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+.plans .notice,
+.plan-reason {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 550;
+}
+.plan-reason {
+  border-radius: 2rem;
+  padding: 0.4rem 0.7rem;
+}
+.plans .notice {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  border-radius: 0.8rem;
+  padding: 1rem;
+  font-size: 0.875rem;
+}
+.plan-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.plan-dialog {
+  width: min(94vw, 460px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  margin: auto;
+  background: var(--editorial-bg);
+  color: var(--text-primary);
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border-radius: 1.35rem;
+  box-shadow: var(--shadow-md);
+}
+.plan-dialog::backdrop {
+  background: #0a163c78;
+  backdrop-filter: blur(5px);
+}
+@media (max-width: 480px) {
+  .goal-grid button {
+    flex-direction: column;
+    align-items: start;
+    gap: 0.45rem;
+  }
+}
+
+@media (max-width: 799px) {
+  .planner-grid > div {
+    display: contents;
+  }
+  .planner-grid > div > section {
+    margin-bottom: 0;
+  }
+  .planner-grid aside {
+    order: 1;
+  }
+}

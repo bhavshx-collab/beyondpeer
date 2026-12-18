@@ -121,10 +121,15 @@ export async function openConnectionChatApi(
 // ── Notifications ─────────────────────────────────────────────────────────────
 
 export async function getNotificationsApi(): Promise<AppNotification[]> {
-  if (!getAccessToken()) return [];
+  return (await pollNotificationsApi()) ?? [];
+}
+
+// A failed background refresh should leave the current inbox intact.
+export async function pollNotificationsApi(): Promise<AppNotification[] | null> {
+  if (!getAccessToken()) return null;
   try {
     const res = await apiFetch('/api/v1/notifications', { method: 'GET' });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const rows = await res.json();
     return rows.map((n: any) => ({
       id: n.id,
@@ -143,7 +148,7 @@ export async function getNotificationsApi(): Promise<AppNotification[]> {
       relatedUserId: n.relatedUserId || undefined,
     }));
   } catch {
-    return [];
+    return null;
   }
 }
 

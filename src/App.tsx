@@ -22,6 +22,7 @@ import {
   OwnAccountSettings,
   UserProfile,
 } from './types/domain';
+import type { Goal, PlanSeed } from './services/plans';
 import { LandingPage } from './pages/LandingPage';
 import type { AutoSearchRequest, LobbyMatchPrefs } from './pages/ConnectLobbyPage';
 import type { ActiveCallInfo } from './pages/VideoCallPage';
@@ -32,6 +33,7 @@ import { AdminGuard } from './router/AdminGuard';
 const AuthOnboardingPage = lazy(() =>
   import('./pages/AuthOnboardingPage').then((m) => ({ default: m.AuthOnboardingPage }))
 );
+const PlansPage = lazy(() => import('./pages/PlansPage'));
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage }))
 );
@@ -93,6 +95,7 @@ import {
   getBlockedUsersApi,
   getConnectionsApi,
   getNotificationsApi,
+  pollNotificationsApi,
   markAllNotificationsReadApi,
   markNotificationReadApi,
   openConnectionChatApi,
@@ -112,6 +115,7 @@ const PRIVATE_ROUTES: AppRoute[] = [
   'connections',
   'messages',
   'notifications',
+  'plans',
   'profile',
   'settings',
 ];
@@ -231,6 +235,8 @@ function AppRoutes() {
   const [autoSearchRequest, setAutoSearchRequest] = useState<AutoSearchRequest | null>(null);
 
   // ── Navigation, Connections & Notification State ───────────────────────────
+  const [planSeed, setPlanSeed] = useState<PlanSeed>({});
+  const [lobbyGoal, setLobbyGoal] = useState<Goal>('open');
   const [lobbyAudience, setLobbyAudience] = useState<AudiencePreference>('Anyone');
   const [lobbyTopic, setLobbyTopic] = useState('');
   const [inspectedPeer, setInspectedPeer] = useState<UserProfile | null>(null);
@@ -384,6 +390,8 @@ function AppRoutes() {
     setAutoSearchRequest(null);
     setLobbyTopic('');
     setLobbyAudience('Anyone');
+    setPlanSeed({});
+    setLobbyGoal('open');
     setLiveOnlineCount(null);
     setConnections([]);
     setNotifications([]);
@@ -440,6 +448,12 @@ function AppRoutes() {
     });
 
     const pollInterval = setInterval(() => {
+      const owner = currentUserRef.current?.id;
+      if (owner && !document.hidden && getAccessToken()) {
+        pollNotificationsApi().then((rows) => {
+          if (rows && mounted && currentUserRef.current?.id === owner) setNotifications(rows);
+        });
+      }
       if (getAccessToken()) {
         getLiveOnlineCount().then((count) => {
           if (mounted && count !== null) setLiveOnlineCount(count);
@@ -633,7 +647,14 @@ function AppRoutes() {
   }, [pathname]);
 
   // ── Navigation & Action helpers ────────────────────────────────────────────
-  const openLobbyWith = (audience: AudiencePreference, topic?: string) => {
+  const openPlans = (seed: PlanSeed = {}) => {
+    setPlanSeed(seed);
+    navigate(seed.inbox ? '/plans?view=upcoming' : '/plans');
+  };
+
+  const openLobbyWith = (audience: AudiencePreference, topic?: string, goal: Goal = 'open') => {
+    setAutoSearchRequest(null);
+    setLobbyGoal(goal);
     setLobbyAudience(audience);
     setLobbyTopic(topic ?? '');
     navigate('/connect');
@@ -861,6 +882,10 @@ function AppRoutes() {
       navigate('/connections');
       return;
     }
+    if (notification.type === 'chat_plan') {
+      openPlans({ inbox: true });
+      return;
+    }
     if (notification.type === 'new_message') {
       if (notification.relatedUserId) {
         const acceptedConn = connections.find(
@@ -1068,7 +1093,10 @@ function AppRoutes() {
       <AppShell
         activeRoute={currentRouteName}
         onNavigate={(next) => {
+          if (next === 'plans' && currentRouteName !== 'plans') setPlanSeed({});
           if (next === 'connect' && currentRouteName !== 'connect') {
+            setAutoSearchRequest(null);
+            setLobbyGoal('open');
             setLobbyTopic('');
             setLobbyAudience(accountSettings.preferredAudience);
           }
@@ -1116,6 +1144,7 @@ function AppRoutes() {
               navigate('/messages');
             }}
             recentConnections={connections.filter((c) => c.status === 'accepted')}
+            onPlan={openPlans}
             onStartRandomConnect={() => openLobbyWith('Anyone')}
             onExploreInterests={(topic) => openLobbyWith('Anyone', topic)}
             onFindProfessionals={() => openLobbyWith('Professionals')}
@@ -1133,12 +1162,27 @@ function AppRoutes() {
             onRequestConnection={(peer) => handleRequestConnection(peer)}
             onAcceptConnection={handleAcceptConnection}
             onOpenChat={handleOpenConnectionChat}
+            onPlan={(peerId) => openPlans({ peerId })}
             onOpenConnectLobby={() => openLobbyWith(accountSettings.preferredAudience)}
+          />
+        )}
+
+        {currentRouteName === 'plans' && (
+          <PlansPage
+            key={currentUser.id}
+            seed={planSeed}
+            onJoin={(peer, topic, id) => {
+              selectConversation(peer, topic, id, false);
+              navigate('/messages');
+            }}
+            onLive={(goal, topic) => openLobbyWith(accountSettings.preferredAudience, topic, goal)}
           />
         )}
 
         {currentRouteName === 'connect' && (
           <ConnectLobbyPage
+            onPlan={openPlans}
+            defaultGoal={lobbyGoal}
             defaultAudience={lobbyAudience}
             defaultTopic={lobbyTopic}
             defaultLanguage={accountSettings.preferredLanguage}
